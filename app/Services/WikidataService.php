@@ -79,7 +79,7 @@ class WikidataService
             ',
         ];
 
-        if (!isset($queries[$category])) {
+        if (! isset($queries[$category])) {
             return [];
         }
 
@@ -99,7 +99,7 @@ class WikidataService
                         'query' => $queries[$category],
                     ]);
 
-                    if (!$response->successful()) {
+                    if (! $response->successful()) {
                         return $fallbackData[$category] ?? [];
                     }
 
@@ -134,7 +134,7 @@ class WikidataService
                     foreach ($entries as $entry) {
                         if (
                             $entry['id'] !== null &&
-                            !isset($uniqueEntries[$entry['id']])
+                            ! isset($uniqueEntries[$entry['id']])
                         ) {
                             $uniqueEntries[$entry['id']] = $entry;
                         }
