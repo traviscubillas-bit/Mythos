@@ -8,4 +8,10 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --color-archive-night: #14121a;
+    --color-archive-panel: #1f1b26;
+    --color-archive-gold: #c9a24b;
+    --color-archive-bronze: #8c6a3b;
+    --color-archive-parchment: #efe6d2;
+    --font-serif-display: 'Cinzel', Georgia, serif;
 }
