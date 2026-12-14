@@ -12,6 +12,16 @@ class WikidataService
 
     /**
      * Fetch mythology entries by category.
+     *
+     * @return list<array{
+     *     id: string|null,
+     *     name: string,
+     *     description: string|null,
+     *     image: string|null,
+     *     category: string,
+     *     culture: string|null,
+     *     source_url: string|null
+     * }>
      */
     public function getEntries(string $category): array
     {
@@ -151,6 +161,16 @@ class WikidataService
 
     /**
      * Fetch a single mythology entry by Wikidata ID.
+     *
+     * @return array{
+     *     id: string|null,
+     *     name: string,
+     *     description: string|null,
+     *     image: string|null,
+     *     category: string,
+     *     culture: string|null,
+     *     source_url: string|null
+     * }|null
      */
     public function getEntry(string $wikidataId): ?array
     {

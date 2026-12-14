@@ -17,6 +17,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /**
+     * @return HasMany<Favorite, $this>
+     */
     public function favorites(): HasMany
     {
         return $this->hasMany(Favorite::class);
