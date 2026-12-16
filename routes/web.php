@@ -29,7 +29,19 @@ Route::get('/entries/{id}', function (string $id) {
 })->name('entries.show');
 
 // User collection page
+use App\Http\Controllers\FavoriteController;
+
+// User collection and favorites
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('/collection', 'collection/index')
+    Route::get('/collection', [FavoriteController::class, 'index'])
         ->name('collection.index');
+
+    Route::post('/collection', [FavoriteController::class, 'store'])
+        ->name('collection.store');
+
+    Route::patch('/collection/{favorite}', [FavoriteController::class, 'update'])
+        ->name('collection.update');
+
+    Route::delete('/collection/{favorite}', [FavoriteController::class, 'destroy'])
+        ->name('collection.destroy');
 });
