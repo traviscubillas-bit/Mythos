@@ -269,9 +269,11 @@ class WikidataService
         if (
             ! is_string($image) ||
             ! filter_var($image, FILTER_VALIDATE_URL) ||
-            ! str_starts_with($image, 'https://')
+            ! in_array(parse_url($image, PHP_URL_SCHEME), ['http', 'https'], true)
         ) {
             $image = null;
+        } else {
+            $image = preg_replace('/^http:/i', 'https:', $image);
         }
 
         return [

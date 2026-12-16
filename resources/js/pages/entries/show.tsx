@@ -1,14 +1,14 @@
 
 import { Head, Link } from '@inertiajs/react';
 import MythosLayout from '@/layouts/mythos-layout';
-import { sampleCreatures } from '@/data/sample-entries';
 import type { Entry } from '@/types/mythos';
 
-export default function EntryShow({ id }: { id: string }) {
-    const entry: Entry | undefined = sampleCreatures.find(
-        (item) => item.id === id
-    );
+type Props = {
+    id: string;
+    entry: Entry | null;
+};
 
+export default function EntryShow({ id, entry }: Props) {
     if (!entry) {
         return (
             <MythosLayout>
@@ -39,7 +39,6 @@ export default function EntryShow({ id }: { id: string }) {
             <Head title={`${entry.name} | Mythos`} />
 
             <div className="py-8 sm:py-12">
-
                 {/* Back navigation */}
                 <Link
                     href={`/${entry.category}`}
@@ -71,7 +70,11 @@ export default function EntryShow({ id }: { id: string }) {
                         <img
                             src={entry.image}
                             alt={entry.name}
+                            loading="lazy"
                             className="h-64 w-full object-cover sm:h-96"
+                            onError={(event) => {
+                                event.currentTarget.style.display = 'none';
+                            }}
                         />
                     ) : (
                         <div className="flex h-64 items-center justify-center bg-archive-night sm:h-96">
@@ -84,7 +87,6 @@ export default function EntryShow({ id }: { id: string }) {
 
                 {/* Description and information */}
                 <section className="mt-12 grid gap-10 md:grid-cols-3">
-
                     <div className="md:col-span-2">
                         <h2 className="font-serif-display text-2xl font-semibold tracking-wide text-archive-gold sm:text-3xl">
                             About this Legend
@@ -138,7 +140,7 @@ export default function EntryShow({ id }: { id: string }) {
                                 rel="noopener noreferrer"
                                 className="mt-7 inline-block font-sans text-sm text-archive-gold underline underline-offset-4 transition-colors hover:text-archive-parchment"
                             >
-                                View Original Source ↗
+                                View Original Source →
                             </a>
                         )}
                     </aside>
