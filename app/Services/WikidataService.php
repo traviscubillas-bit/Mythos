@@ -160,7 +160,7 @@ class WikidataService
     }
 
     /**
-     * Fetch a single mythology entry by Wikidata ID.
+     * Fetch a single mythology entry directly by Wikidata ID.
      *
      * @return array{
      *     id: string|null,
@@ -174,16 +174,80 @@ class WikidataService
      */
     public function getEntry(string $wikidataId): ?array
     {
-        foreach (['creatures', 'deities', 'heroes'] as $category) {
-            $entries = $this->getEntries($category);
-
-            foreach ($entries as $entry) {
-                if ($entry['id'] === $wikidataId) {
-                    return $entry;
-                }
-            }
+        if (! preg_match('/^Q\d+$/', $wikidataId)) {
+            return null;
         }
 
-        return null;
+        $query = <<<SPARQL
+        SELECT ?item ?itemLabel ?description ?image ?categoryType WHERE {
+            VALUES ?item { wd:$wikidataId }
+
+            OPTIONAL {
+                ?item schema:description ?description.
+                FILTER(LANG(?description) = "en")
+            }
+
+            OPTIONAL {
+                ?item wdt:P18 ?image.
+            }
+
+            OPTIONAL {
+                ?item wdt:P31/wdt:P279* ?categoryType.
+                VALUES ?categoryType {
+                    wd:Q2239243
+                    wd:Q178885
+                    wd:Q22988604
+                }
+            }
+
+            SERVICE wikibase:label {
+                bd:serviceParam wikibase:language "en".
+            }
+        }
+        LIMIT 1
+        SPARQL;
+
+        try {
+            $response = Http::withHeaders([
+                'Accept' => 'application/sparql-results+json',
+                'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
+            ])->timeout(90)->get($this->endpoint, [
+                'query' => $query,
+            ]);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $bindings = $response->json('results.bindings', []);
+
+            if (empty($bindings)) {
+                return null;
+            }
+
+            $result = $bindings[0];
+
+            $categoryMap = [
+                'Q2239243' => 'creatures',
+                'Q178885' => 'deities',
+                'Q22988604' => 'heroes',
+            ];
+
+            $categoryType = isset($result['categoryType']['value'])
+                ? basename($result['categoryType']['value'])
+                : null;
+
+            return [
+                'id' => $wikidataId,
+                'name' => $result['itemLabel']['value'] ?? 'Unknown',
+                'description' => $result['description']['value'] ?? null,
+                'image' => $result['image']['value'] ?? null,
+                'category' => $categoryMap[$categoryType] ?? 'unknown',
+                'culture' => null,
+                'source_url' => 'https://www.wikidata.org/wiki/'.$wikidataId,
+            ];
+        } catch (Throwable $exception) {
+            return null;
+        }
     }
 }
