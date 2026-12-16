@@ -8,169 +8,67 @@ use Throwable;
 
 class WikidataService
 {
-    protected string $endpoint = 'https://query.wikidata.org/sparql';
+    private const ENDPOINT = 'https://query.wikidata.org/sparql';
+
+    private const CACHE_TTL = 86400;
+
+    private const CATEGORY_CLASSES = [
+        'creatures' => 'Q2239243',
+        'deities' => 'Q178885',
+        'heroes' => 'Q162244',
+    ];
 
     /**
-     * Fetch mythology entries by category.
-     *
-     * @return list<array{
-     *     id: string|null,
-     *     name: string,
-     *     description: string|null,
-     *     image: string|null,
-     *     category: string,
-     *     culture: string|null,
-     *     source_url: string|null
-     * }>
+     * Retrieve entries for a mythology category.
      */
     public function getEntries(string $category): array
     {
-        $queries = [
-            'creatures' => '
-                SELECT ?item ?itemLabel ?description ?image WHERE {
-                    ?item wdt:P31/wdt:P279* wd:Q2239243.
-
-                    OPTIONAL {
-                        ?item schema:description ?description.
-                        FILTER(LANG(?description) = "en")
-                    }
-
-                    OPTIONAL {
-                        ?item wdt:P18 ?image.
-                    }
-
-                    SERVICE wikibase:label {
-                        bd:serviceParam wikibase:language "en".
-                    }
-                }
-                LIMIT 50
-            ',
-
-            'deities' => '
-                SELECT ?item ?itemLabel ?description ?image WHERE {
-                    ?item wdt:P31/wdt:P279* wd:Q178885.
-
-                    OPTIONAL {
-                        ?item schema:description ?description.
-                        FILTER(LANG(?description) = "en")
-                    }
-
-                    OPTIONAL {
-                        ?item wdt:P18 ?image.
-                    }
-
-                    SERVICE wikibase:label {
-                        bd:serviceParam wikibase:language "en".
-                    }
-                }
-                LIMIT 50
-            ',
-
-            'heroes' => '
-                SELECT DISTINCT ?item ?itemLabel ?description ?image WHERE {
-                    ?item wdt:P31/wdt:P279* wd:Q22988604.
-
-                    ?item schema:description ?description.
-                    FILTER(LANG(?description) = "en")
-                    FILTER(
-                        CONTAINS(LCASE(STR(?description)), "hero") ||
-                        CONTAINS(LCASE(STR(?description)), "culture hero")
-                    )
-
-                    OPTIONAL {
-                        ?item wdt:P18 ?image.
-                    }
-
-                    SERVICE wikibase:label {
-                        bd:serviceParam wikibase:language "en".
-                    }
-                }
-                LIMIT 50
-            ',
-        ];
-
-        if (! isset($queries[$category])) {
+        if (! array_key_exists($category, self::CATEGORY_CLASSES)) {
             return [];
         }
 
-        return Cache::remember(
-            "wikidata.entries.{$category}",
-            now()->addHours(24),
-            function () use ($queries, $category) {
-                $fallbackData = require database_path(
-                    'seeders/data/mythology.php'
-                );
+        $cacheKey = "wikidata.entries.{$category}";
 
-                try {
-                    $response = Http::withHeaders([
-                        'Accept' => 'application/sparql-results+json',
-                        'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
-                    ])->timeout(90)->get($this->endpoint, [
-                        'query' => $queries[$category],
-                    ]);
+        $cachedEntries = Cache::get($cacheKey);
 
-                    if (! $response->successful()) {
-                        return $fallbackData[$category] ?? [];
-                    }
+        if (is_array($cachedEntries) && $cachedEntries !== []) {
+            return $cachedEntries;
+        }
 
-                    $results = $response->json('results.bindings', []);
+        try {
+            $query = $this->buildCategoryQuery($category);
 
-                    if (empty($results)) {
-                        return $fallbackData[$category] ?? [];
-                    }
+            $response = $this->sendQuery($query);
 
-                    $entries = array_map(function ($item) use ($category) {
-                        $wikidataUrl = $item['item']['value'] ?? '';
-                        preg_match('/Q\d+$/', $wikidataUrl, $matches);
-
-                        $id = $matches[0] ?? null;
-
-                        return [
-                            'id' => $id,
-                            'name' => $item['itemLabel']['value'] ?? 'Unknown',
-                            'description' => $item['description']['value'] ?? null,
-                            'image' => $item['image']['value'] ?? null,
-                            'category' => $category,
-                            'culture' => null,
-                            'source_url' => $id
-                                ? "https://www.wikidata.org/wiki/{$id}"
-                                : null,
-                        ];
-                    }, $results);
-
-                    // Remove duplicate entries using Wikidata IDs.
-                    $uniqueEntries = [];
-
-                    foreach ($entries as $entry) {
-                        if (
-                            $entry['id'] !== null &&
-                            ! isset($uniqueEntries[$entry['id']])
-                        ) {
-                            $uniqueEntries[$entry['id']] = $entry;
-                        }
-                    }
-
-                    return array_values($uniqueEntries);
-
-                } catch (Throwable $exception) {
-                    return $fallbackData[$category] ?? [];
-                }
+            if (! $response->successful()) {
+                return $this->getFallbackEntries($category);
             }
-        );
+
+            $bindings = $response->json('results.bindings', []);
+
+            $entries = collect($bindings)
+                ->map(fn (array $item) => $this->normalizeEntry($item, $category))
+                ->filter(fn (?array $entry) => $entry !== null)
+                ->unique('id')
+                ->values()
+                ->all();
+
+            if ($entries === []) {
+                return $this->getFallbackEntries($category);
+            }
+
+            Cache::put($cacheKey, $entries, self::CACHE_TTL);
+
+            return $entries;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->getFallbackEntries($category);
+        }
     }
 
     /**
-     * Fetch a single mythology entry directly by Wikidata ID.
-     *
-     * @return array{
-     *     id: string|null,
-     *     name: string,
-     *     description: string|null,
-     *     image: string|null,
-     *     category: string,
-     *     culture: string|null,
-     *     source_url: string|null
-     * }|null
+     * Retrieve one Wikidata entry by its QID.
      */
     public function getEntry(string $wikidataId): ?array
     {
@@ -178,76 +76,240 @@ class WikidataService
             return null;
         }
 
-        $query = <<<SPARQL
-        SELECT ?item ?itemLabel ?description ?image ?categoryType WHERE {
-            VALUES ?item { wd:$wikidataId }
-
-            OPTIONAL {
-                ?item schema:description ?description.
-                FILTER(LANG(?description) = "en")
-            }
-
-            OPTIONAL {
-                ?item wdt:P18 ?image.
-            }
-
-            OPTIONAL {
-                ?item wdt:P31/wdt:P279* ?categoryType.
-                VALUES ?categoryType {
-                    wd:Q2239243
-                    wd:Q178885
-                    wd:Q22988604
-                }
-            }
-
-            SERVICE wikibase:label {
-                bd:serviceParam wikibase:language "en".
-            }
-        }
-        LIMIT 1
-        SPARQL;
-
         try {
-            $response = Http::withHeaders([
-                'Accept' => 'application/sparql-results+json',
-                'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
-            ])->timeout(90)->get($this->endpoint, [
-                'query' => $query,
-            ]);
+            $query = '
+                SELECT ?item ?itemLabel ?description ?image ?categoryType
+                WHERE {
+                    VALUES ?item { wd:' . $wikidataId . ' }
+
+                    VALUES (?categoryType) {
+                        (wd:Q2239243)
+                        (wd:Q178885)
+                        (wd:Q162244)
+                    }
+
+                    ?item wdt:P31/wdt:P279* ?categoryType.
+
+                    OPTIONAL {
+                        ?item schema:description ?description.
+                        FILTER(LANG(?description) = "en")
+                    }
+
+                    OPTIONAL {
+                        ?item wdt:P18 ?image.
+                    }
+
+                    SERVICE wikibase:label {
+                        bd:serviceParam wikibase:language "en".
+                    }
+                }
+                LIMIT 1
+            ';
+
+            $response = $this->sendQuery($query);
 
             if (! $response->successful()) {
-                return null;
+                return $this->findFallbackEntry($wikidataId);
             }
 
-            $bindings = $response->json('results.bindings', []);
+            $binding = $response->json('results.bindings.0');
 
-            if (empty($bindings)) {
-                return null;
+            if (! is_array($binding)) {
+                return $this->findFallbackEntry($wikidataId);
             }
 
-            $result = $bindings[0];
+            $categoryId = basename(
+                $binding['categoryType']['value'] ?? ''
+            );
 
-            $categoryMap = [
+            $category = match ($categoryId) {
                 'Q2239243' => 'creatures',
                 'Q178885' => 'deities',
-                'Q22988604' => 'heroes',
-            ];
+                'Q162244' => 'heroes',
+                default => null,
+            };
 
-            $categoryType = isset($result['categoryType']['value'])
-                ? basename($result['categoryType']['value'])
-                : null;
+            if ($category === null) {
+                return $this->findFallbackEntry($wikidataId);
+            }
 
-            return [
-                'id' => $wikidataId,
-                'name' => $result['itemLabel']['value'] ?? 'Unknown',
-                'description' => $result['description']['value'] ?? null,
-                'image' => $result['image']['value'] ?? null,
-                'category' => $categoryMap[$categoryType] ?? 'unknown',
-                'culture' => null,
-                'source_url' => 'https://www.wikidata.org/wiki/'.$wikidataId,
-            ];
+            return $this->normalizeEntry($binding, $category);
         } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->findFallbackEntry($wikidataId);
+        }
+    }
+
+    /**
+     * Build the SPARQL query for a category.
+     */
+    private function buildCategoryQuery(string $category): string
+    {
+        $categoryClass = self::CATEGORY_CLASSES[$category];
+
+        $exclusions = match ($category) {
+            'deities' => '
+                FILTER NOT EXISTS {
+                    ?item wdt:P31 ?directClass.
+
+                    VALUES ?directClass {
+                        wd:Q12661150
+                        wd:Q3395121
+                    }
+                }
+            ',
+
+            'creatures' => '
+                FILTER NOT EXISTS {
+                    ?item wdt:P31/wdt:P279* wd:Q178885.
+                }
+            ',
+
+            'heroes' => '
+                FILTER NOT EXISTS {
+                    ?item wdt:P31 wd:Q5.
+                }
+
+                FILTER NOT EXISTS {
+                    ?item wdt:P31/wdt:P279* wd:Q178885.
+                }
+            ',
+
+            default => '',
+        };
+
+        return '
+            SELECT DISTINCT ?item ?itemLabel ?description ?image
+            WHERE {
+                ?item wdt:P31/wdt:P279* wd:' . $categoryClass . '.
+
+                ' . $exclusions . '
+
+                OPTIONAL {
+                    ?item schema:description ?description.
+                    FILTER(LANG(?description) = "en")
+                }
+
+                OPTIONAL {
+                    ?item wdt:P18 ?image.
+                }
+
+                SERVICE wikibase:label {
+                    bd:serviceParam wikibase:language "en".
+                }
+
+                FILTER(
+                    !BOUND(?description) ||
+                    !REGEX(
+                        LCASE(STR(?description)),
+                        "video game|anime|manga|comic book|television series|tv series|virtual youtuber|vtuber|ultraman|fakelore"
+                    )
+                )
+            }
+            ORDER BY RAND()
+            LIMIT 50
+        ';
+    }
+
+    /**
+     * Send a SPARQL query to Wikidata.
+     */
+    private function sendQuery(string $query)
+    {
+        return Http::withHeaders([
+            'Accept' => 'application/sparql-results+json',
+            'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
+        ])
+            ->timeout(90)
+            ->get(self::ENDPOINT, [
+                'query' => $query,
+            ]);
+    }
+
+    /**
+     * Convert a Wikidata result into the application's entry format.
+     */
+    private function normalizeEntry(array $item, string $category): ?array
+    {
+        $itemUrl = $item['item']['value'] ?? null;
+
+        if (! is_string($itemUrl)) {
             return null;
         }
+
+        $wikidataId = basename($itemUrl);
+
+        if (! preg_match('/^Q\d+$/', $wikidataId)) {
+            return null;
+        }
+
+        $name = $item['itemLabel']['value'] ?? null;
+
+        if (! is_string($name)) {
+            return null;
+        }
+
+        $name = trim($name);
+
+        if ($name === '' || preg_match('/^Q\d+$/i', $name)) {
+            return null;
+        }
+
+        $description = $item['description']['value'] ?? null;
+
+        if (! is_string($description) || trim($description) === '') {
+            $description = null;
+        } else {
+            $description = trim($description);
+        }
+
+        $image = $item['image']['value'] ?? null;
+
+        if (
+            ! is_string($image) ||
+            ! filter_var($image, FILTER_VALIDATE_URL) ||
+            ! str_starts_with($image, 'https://')
+        ) {
+            $image = null;
+        }
+
+        return [
+            'id' => $wikidataId,
+            'name' => $name,
+            'description' => $description,
+            'image' => $image,
+            'category' => $category,
+            'culture' => null,
+            'source_url' => "https://www.wikidata.org/wiki/{$wikidataId}",
+        ];
+    }
+
+    /**
+     * Return curated fallback entries for a category.
+     */
+    private function getFallbackEntries(string $category): array
+    {
+        $fallbackData = require database_path('seeders/data/mythology.php');
+
+        return $fallbackData[$category] ?? [];
+    }
+
+    /**
+     * Find one entry in the curated fallback data.
+     */
+    private function findFallbackEntry(string $wikidataId): ?array
+    {
+        $fallbackData = require database_path('seeders/data/mythology.php');
+
+        foreach ($fallbackData as $entries) {
+            foreach ($entries as $entry) {
+                if (($entry['id'] ?? null) === $wikidataId) {
+                    return $entry;
+                }
+            }
+        }
+
+        return null;
     }
 }
