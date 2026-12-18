@@ -131,6 +131,76 @@ class WikidataServiceTest extends TestCase
         });
     }
 
+    public function test_it_normalizes_http_image_urls_to_https(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [
+                        [
+                            'item' => [
+                                'value' => 'http://www.wikidata.org/entity/Q83496',
+                            ],
+                            'itemLabel' => [
+                                'value' => 'Cerberus',
+                            ],
+                            'description' => [
+                                'value' => 'Three-headed dog in Greek mythology',
+                            ],
+                            'image' => [
+                                'value' => 'http://commons.wikimedia.org/wiki/Special:FilePath/Cerberus-Blake.jpeg',
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $service = new WikidataService;
+
+        $entries = $service->getEntries('creatures');
+
+        $cerberus = collect($entries)->firstWhere('id', 'Q83496');
+
+        $this->assertNotNull($cerberus);
+        $this->assertSame(
+            'https://commons.wikimedia.org/wiki/Special:FilePath/Cerberus-Blake.jpeg',
+            $cerberus['image']
+        );
+    }
+
+    public function test_it_rejects_invalid_image_urls(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [
+                        [
+                            'item' => [
+                                'value' => 'http://www.wikidata.org/entity/Q123',
+                            ],
+                            'itemLabel' => [
+                                'value' => 'Test Creature',
+                            ],
+                            'image' => [
+                                'value' => 'javascript:alert(1)',
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $service = new WikidataService;
+
+        $entries = $service->getEntries('creatures');
+
+        $this->assertSame(
+            null,
+            $entries[0]['image']
+        );
+    }
+
     public function test_it_returns_null_for_an_invalid_wikidata_id(): void
     {
         $service = new WikidataService;

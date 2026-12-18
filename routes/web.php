@@ -3,33 +3,41 @@
 
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use App\Services\WikidataService;
+use App\Http\Controllers\FavoriteController;
 
 Route::inertia('/', 'welcome')->name('home');
 
 // Authentication pages
 Route::inertia('/login', 'auth/login')->name('login');
-
 Route::inertia('/register', 'auth/register')->name('register');
 
-// Mythos category pages
-Route::inertia('/creatures', 'creatures/index')
-    ->name('creatures.index');
+// Mythology category pages
+Route::get('/creatures', function (WikidataService $wikidata) {
+    return Inertia::render('creatures/index', [
+        'entries' => $wikidata->getEntries('creatures'),
+    ]);
+})->name('creatures.index');
 
-Route::inertia('/deities', 'deities/index')
-    ->name('deities.index');
+Route::get('/deities', function (WikidataService $wikidata) {
+    return Inertia::render('deities/index', [
+        'entries' => $wikidata->getEntries('deities'),
+    ]);
+})->name('deities.index');
 
-Route::inertia('/heroes', 'heroes/index')
-    ->name('heroes.index');
+Route::get('/heroes', function (WikidataService $wikidata) {
+    return Inertia::render('heroes/index', [
+        'entries' => $wikidata->getEntries('heroes'),
+    ]);
+})->name('heroes.index');
 
 // Individual mythology entry page
-Route::get('/entries/{id}', function (string $id) {
+Route::get('/entries/{id}', function (string $id, WikidataService $wikidata) {
     return Inertia::render('entries/show', [
         'id' => $id,
+        'entry' => $wikidata->getEntry($id),
     ]);
 })->name('entries.show');
-
-// User collection page
-use App\Http\Controllers\FavoriteController;
 
 // User collection and favorites
 Route::middleware(['auth'])->group(function () {
