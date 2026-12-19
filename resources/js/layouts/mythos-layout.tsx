@@ -22,25 +22,24 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
     const linkStyle = (href: string) =>
         `border-b pb-1 transition-colors duration-200 ${
             url.startsWith(href)
-                ? 'border-archive-gold text-archive-gold'
+                ? 'border-archive-coral text-archive-parchment'
                 : 'border-transparent text-archive-parchment/80 hover:text-archive-gold'
         }`;
 
     return (
-        <div className="min-h-screen bg-archive-night text-archive-parchment">
-            <header className="sticky top-0 z-50 border-b border-archive-bronze bg-archive-night/95 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
-
+        <div className="min-h-screen overflow-x-clip bg-archive-night text-archive-parchment">
+            <header className="sticky top-0 z-50 border-b border-archive-bronze/40 bg-archive-night/95 backdrop-blur">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
                     {/* Mythos Logo */}
                     <Link
                         href="/"
-                        className="font-serif-display text-2xl font-semibold tracking-wider text-archive-gold transition-colors duration-200 hover:text-archive-parchment"
+                        className="font-serif-display text-xl font-medium uppercase tracking-[0.25em] text-archive-gold transition-colors duration-200 hover:text-archive-parchment"
                     >
                         Mythos
                     </Link>
 
                     {/* Navigation */}
-                    <nav className="grid w-full grid-cols-2 justify-items-center gap-x-4 gap-y-4 font-sans text-sm font-medium tracking-wide sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-5">
+                    <nav className="grid w-full grid-cols-2 justify-items-center gap-x-4 gap-y-4 font-sans text-sm tracking-wide sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-8">
                         {links.map((link) => (
                             <Link
                                 key={link.href}
@@ -60,45 +59,32 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
 
                         {/* Authentication Navigation */}
                         {!authUser ? (
-                            <>
-                                <Link
-                                    href="/login"
-                                    className={linkStyle('/login')}
-                                >
-                                    Login
-                                </Link>
-
-                                <Link
-                                    href="/register"
-                                    className="rounded-sm border border-archive-gold px-4 py-2 text-archive-gold transition-colors duration-200 hover:bg-archive-gold hover:text-archive-night"
-                                >
-                                    Register
-                                </Link>
-                            </>
+                            <Link
+                                href="/login"
+                                className="border border-archive-bronze px-4 py-2 text-xs text-archive-gold transition-colors duration-200 hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
+                            >
+                                Log in
+                            </Link>
                         ) : (
                             <>
                                 <span className="text-xs text-archive-parchment/60">
                                     {authUser.name}
                                 </span>
 
-                                
                                 <button
                                     type="button"
                                     onClick={() => router.post('/logout')}
-                                    className="rounded-sm border border-archive-bronze/60 px-4 py-2 text-archive-parchment/80 transition-colors duration-200 hover:border-archive-gold hover:text-archive-gold"
+                                    className="border border-archive-bronze px-4 py-2 text-xs text-archive-gold transition-colors duration-200 hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                                 >
                                     Logout
                                 </button>
-
                             </>
                         )}
                     </nav>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-6xl px-4 py-8">
-                {children}
-            </main>
+            <main className="mx-auto max-w-7xl px-6 py-8">{children}</main>
         </div>
     );
 }

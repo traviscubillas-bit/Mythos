@@ -20,7 +20,11 @@ export default function DeitiesIndex({ entries }: Props) {
                 text="Explore the deities found in mythological traditions."
             />
 
-            <EntryGrid entries={entries ?? []} />
+            <EntryGrid
+                entries={entries ?? []}
+                searchable
+                searchPlaceholder="Search gods and goddesses"
+            />
         </MythosLayout>
     );
 }

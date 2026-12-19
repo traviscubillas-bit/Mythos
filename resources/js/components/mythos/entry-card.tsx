@@ -1,43 +1,77 @@
-
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import type { Entry } from '@/types/mythos';
+import HallSymbol, { hallColor } from './hall-symbol';
+import type { HallKind } from './hall-symbol';
+
+const kindFor = (category: string): HallKind => {
+    if (category.startsWith('deit')) return 'deity';
+    if (category.startsWith('hero')) return 'hero';
+    return 'creature';
+};
+
+const singular: Record<HallKind, string> = {
+    creature: 'Creature',
+    deity: 'Deity',
+    hero: 'Hero',
+};
 
 export default function EntryCard({ entry }: { entry: Entry }) {
+    const [imageError, setImageError] = useState(false);
+
+    const kind = kindFor(entry.category);
+    const color = hallColor[kind];
+    const hasImage = Boolean(entry.image) && !imageError;
+
     return (
         <Link
             href={`/entries/${entry.id}`}
-            className="group block overflow-hidden rounded-xl border border-archive-bronze/60 bg-archive-panel transition-all duration-300 hover:-translate-y-1 hover:border-archive-gold hover:shadow-lg hover:shadow-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-archive-gold"
+            className="group block overflow-hidden border bg-archive-panel transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/30 focus-visible:ring-2 focus-visible:ring-archive-gold focus-visible:outline-none"
+            style={{ borderColor: `${color}55` }}
         >
-            {/* Image */}
+            {/* Image or catalogue-plate fallback */}
             <div className="relative h-56 overflow-hidden bg-archive-night">
-                {entry.image ? (
+                {hasImage ? (
                     <img
-                        src={entry.image}
+                        src={entry.image ?? ''}
                         alt={entry.name}
                         loading="lazy"
+                        onError={() => setImageError(true)}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                 ) : (
-                    <div className="flex h-full items-center justify-center">
-                        <span className="font-serif-display text-5xl text-archive-bronze/50">
-                            {entry.name.charAt(0)}
+                    <div
+                        className="flex h-full flex-col items-center justify-center gap-3"
+                        style={{
+                            background: `radial-gradient(circle at 50% 35%, ${color}22, #1c1a24 70%)`,
+                        }}
+                    >
+                        <span className="font-serif-display text-7xl leading-none text-archive-gold">
+                            {entry.name.charAt(0).toUpperCase()}
                         </span>
+
+                        <HallSymbol kind={kind} className="h-8 w-8" />
+
+                        {entry.culture && (
+                            <span className="label-caps px-4 text-center text-archive-parchment/70">
+                                {entry.culture}
+                            </span>
+                        )}
                     </div>
                 )}
 
-                {/* Dark image overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-archive-night/80 via-transparent to-transparent" />
-
-                {/* Category label */}
-                <span className="absolute bottom-3 left-3 rounded border border-archive-gold/40 bg-archive-night/80 px-3 py-1 text-xs uppercase tracking-wider text-archive-gold">
-                    {entry.category}
-                </span>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-archive-night/70 via-transparent to-transparent" />
             </div>
 
             {/* Entry information */}
             <div className="p-5">
-                <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif-display text-xl text-archive-gold transition-colors group-hover:text-archive-parchment">
+                <p className="label-caps" style={{ color }}>
+                    {singular[kind]}
+                    {entry.culture ? ` · ${entry.culture}` : ''}
+                </p>
+
+                <div className="mt-2 flex items-center justify-between gap-2">
+                    <h3 className="font-serif-display text-2xl text-archive-parchment transition-colors group-hover:text-archive-gold">
                         {entry.name}
                     </h3>
 
@@ -46,18 +80,8 @@ export default function EntryCard({ entry }: { entry: Entry }) {
                     </span>
                 </div>
 
-                {entry.culture && (
-                    <p className="mt-2 text-xs uppercase tracking-wider text-archive-bronze">
-                        {entry.culture}
-                    </p>
-                )}
-
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-archive-parchment/80">
+                <p className="mt-3 line-clamp-3 text-sm leading-6 text-archive-parchment/75">
                     {entry.description ?? 'No description available yet.'}
-                </p>
-
-                <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-archive-gold">
-                    Discover Legend
                 </p>
             </div>
         </Link>

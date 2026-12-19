@@ -1,4 +1,3 @@
-
 type Props = {
     title: string;
     subtitle: string;
@@ -7,12 +6,10 @@ type Props = {
 
 export default function SectionIntro({ title, subtitle, text }: Props) {
     return (
-        <section className="mb-12">
-            <p className="font-sans text-xs font-semibold tracking-[0.25em] text-archive-bronze uppercase">
-                {subtitle}
-            </p>
+        <section className="mb-10">
+            <p className="label-caps text-archive-gold">{subtitle}</p>
 
-            <h1 className="mt-3 font-serif-display text-4xl font-semibold tracking-wide text-archive-gold md:text-5xl">
+            <h1 className="heading-caps mt-3 text-5xl text-archive-parchment md:text-6xl">
                 {title}
             </h1>
 

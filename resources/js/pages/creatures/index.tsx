@@ -1,4 +1,3 @@
-
 import { Head } from '@inertiajs/react';
 import EntryGrid from '@/components/mythos/entry-grid';
 import SectionIntro from '@/components/mythos/section-intro';
@@ -20,7 +19,11 @@ export default function CreaturesIndex({ entries }: Props) {
                 text="Dragons, phoenixes, and other legendary beasts appear in the stories of many cultures."
             />
 
-            <EntryGrid entries={entries ?? []} />
+            <EntryGrid
+                entries={entries ?? []}
+                searchable
+                searchPlaceholder="Search creatures"
+            />
         </MythosLayout>
     );
 }

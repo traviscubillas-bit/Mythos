@@ -20,7 +20,11 @@ export default function HeroesIndex({ entries }: Props) {
                 text="Discover the heroes whose stories have endured across generations."
             />
 
-            <EntryGrid entries={entries ?? []} />
+            <EntryGrid
+                entries={entries ?? []}
+                searchable
+                searchPlaceholder="Search heroes"
+            />
         </MythosLayout>
     );
 }

@@ -1,313 +1,271 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import HeroEmblem from '@/components/mythos/hero-emblem';
+import HallSymbol, { hallColor } from '@/components/mythos/hall-symbol';
+import type { HallKind } from '@/components/mythos/hall-symbol';
 import MythosLayout from '@/layouts/mythos-layout';
 
-const categories = [
+const halls: {
+    href: string;
+    title: string;
+    text: string;
+    kind: HallKind;
+}[] = [
     {
         href: '/creatures',
         title: 'Creatures',
-        tagline: 'Beings Beyond the Ordinary',
-        text: 'Dragons, phoenixes, griffins, and mermaids from stories around the world.',
-        image: '/images/creatures/dragon.png',
-        label: 'Explore Creatures',
+        text: 'Dragons, phoenixes, griffins and mermaids',
+        kind: 'creature',
     },
     {
         href: '/deities',
         title: 'Gods and Goddesses',
-        tagline: 'The Divine and the Powerful',
-        text: 'Zeus, Athena, Odin, Ra, and the deities who ruled the old worlds.',
-        image: '/images/deities/zeus.png',
-        label: 'Discover the Divine',
+        text: 'Zeus, Athena, Odin, Ra and the old powers',
+        kind: 'deity',
     },
     {
         href: '/heroes',
         title: 'Heroes',
-        tagline: 'Legends That Shaped Stories',
-        text: 'Hercules, Perseus, Gilgamesh, King Arthur, and other legendary figures.',
-        image: '/images/heroes/gilgamesh.png',
-        label: 'Meet the Heroes',
+        text: 'Hercules, Perseus, Gilgamesh and King Arthur',
+        kind: 'hero',
     },
 ];
 
-const featured = [
+const featured = {
+    href: '/heroes',
+    name: 'Gilgamesh',
+    kind: 'hero' as HallKind,
+    label: 'Hero · Mesopotamian',
+    text: 'A legendary king whose adventures are told in one of the oldest known stories.',
+};
+
+const supporting: {
+    href: string;
+    name: string;
+    kind: HallKind;
+    label: string;
+    text: string;
+}[] = [
     {
         href: '/creatures',
         name: 'Dragon',
-        category: 'Creatures',
-        culture: 'Many cultures',
+        kind: 'creature',
+        label: 'Creature · Many cultures',
         text: 'A powerful serpent-like beast that appears in legends across the world.',
-        image: '/images/creatures/dragon.png',
     },
     {
         href: '/deities',
         name: 'Athena',
-        category: 'Gods and Goddesses',
-        culture: 'Greek',
+        kind: 'deity',
+        label: 'Goddess · Greek',
         text: 'The goddess of wisdom and strategy in Greek mythology.',
-        image: null,
-    },
-    {
-        href: '/heroes',
-        name: 'Gilgamesh',
-        category: 'Heroes',
-        culture: 'Mesopotamian',
-        text: 'A legendary king whose adventures are told in one of the oldest known stories.',
-        image: '/images/heroes/gilgamesh.png',
     },
 ];
 
+/** Full-width band with a hairline on top, content kept in the page width. */
+function Band({
+    children,
+    id,
+    first = false,
+}: {
+    children: ReactNode;
+    id?: string;
+    first?: boolean;
+}) {
+    return (
+        <section
+            id={id}
+            className={`relative left-1/2 w-screen -translate-x-1/2 scroll-mt-16 ${
+                first ? '' : 'border-t border-archive-bronze/30'
+            }`}
+        >
+            <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+                {children}
+            </div>
+        </section>
+    );
+}
+
 export default function Welcome() {
+    const { props } = usePage();
+    const authUser = (
+        props as typeof props & {
+            auth?: { user?: { id: number; name: string } | null };
+        }
+    ).auth?.user;
+
     return (
         <MythosLayout>
             <Head title="Mythos | The Mythology Archive" />
 
-            <div className="space-y-20 pb-16 sm:space-y-28">
+            <div className="-my-8">
+                {/* HERO */}
+                <Band first>
+                    <div className="grid items-center gap-12 lg:grid-cols-2">
+                        <div>
+                            <p className="label-caps text-archive-gold">
+                                A mythology archive
+                            </p>
 
-                {/* HERO SECTION */}
-                <section
-                    className="relative isolate flex min-h-[520px] items-center justify-center overflow-hidden rounded-b-xl border-b border-archive-bronze/40 bg-archive-night bg-cover bg-center px-6 py-24 text-center sm:min-h-[600px]"
-                    style={{
-                        backgroundImage:
-                            "linear-gradient(rgba(20,18,26,0.72), rgba(20,18,26,0.94)), url('/images/background/ancient-temple.png')",
-                    }}
-                >
-                    <div className="relative z-10 mx-auto max-w-4xl">
-                        <p className="font-sans text-xs font-semibold tracking-[0.4em] text-archive-gold uppercase sm:text-sm">
-                            An Archive of Ancient Legends
-                        </p>
+                            <h1 className="mt-6 font-serif-display text-5xl leading-[1.05] text-archive-parchment sm:text-6xl lg:text-7xl">
+                                Every culture has its monsters.
+                            </h1>
 
-                        <div className="mx-auto mt-6 h-px w-24 bg-archive-gold/70" />
+                            <p className="mt-6 max-w-md font-sans text-sm leading-7 text-archive-parchment/85 sm:text-base">
+                                And its gods, and its heroes. Wander the
+                                creatures and legends people have carried from
+                                fire to page.
+                            </p>
 
-                        <h1 className="mt-8 font-serif-display text-6xl font-bold tracking-[0.12em] text-archive-gold sm:text-7xl md:text-8xl">
-                            MYTHOS
-                        </h1>
+                            <div className="mt-8 flex flex-wrap items-center gap-6">
+                                <a
+                                    href="#halls"
+                                    className="bg-archive-gold px-6 py-3 font-sans text-xs font-semibold text-archive-night transition hover:bg-archive-parchment"
+                                >
+                                    Browse the archive
+                                </a>
 
-                        <p className="mt-6 font-serif-display text-lg tracking-wide text-archive-parchment sm:text-2xl">
-                            Where Legends Live Forever
-                        </p>
+                                <Link
+                                    href="/heroes"
+                                    className="border-b border-archive-bronze pb-1 font-sans text-xs text-archive-gold transition hover:border-archive-gold"
+                                >
+                                    Meet Gilgamesh
+                                </Link>
+                            </div>
+                        </div>
 
-                        <p className="mx-auto mt-6 max-w-2xl font-sans text-sm leading-8 text-archive-parchment/80 sm:text-base md:text-lg">
-                            Step into a world of ancient stories. Discover
-                            legendary creatures, powerful gods, and heroes
-                            whose tales have echoed across generations.
-                        </p>
+                        <div className="flex flex-col items-center">
+                            <HeroEmblem className="w-full max-w-sm" />
 
-                        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                            <a
-                                href="#categories"
-                                className="border border-archive-gold bg-archive-gold px-8 py-3 font-sans text-xs font-bold tracking-[0.2em] text-archive-night uppercase transition hover:bg-transparent hover:text-archive-gold"
-                            >
-                                Explore the Archive
-                            </a>
-
-                            <Link
-                                href="/register"
-                                className="border border-archive-bronze/80 bg-archive-night/40 px-8 py-3 font-sans text-xs font-bold tracking-[0.2em] text-archive-parchment uppercase transition hover:border-archive-gold hover:text-archive-gold"
-                            >
-                                Join the Archive
-                            </Link>
+                            <p className="mt-4 font-serif-display text-sm italic text-archive-parchment/70">
+                                The world serpent, a shape found in many
+                                traditions
+                            </p>
                         </div>
                     </div>
+                </Band>
 
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-archive-night to-transparent" />
-                </section>
+                {/* THREE HALLS */}
+                <Band id="halls">
+                    <h2 className="heading-caps text-3xl text-archive-parchment">
+                        Three halls
+                    </h2>
 
-                {/* CATEGORY SECTION */}
-                <section id="categories" className="scroll-mt-8">
-                    <div className="text-center">
-                        <p className="font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
-                            Explore the Unknown
-                        </p>
+                    <div className="mt-10 grid gap-6 sm:grid-cols-3">
+                        {halls.map((hall) => {
+                            const color = hallColor[hall.kind];
 
-                        <h2 className="mt-3 font-serif-display text-3xl font-semibold tracking-wide text-archive-gold sm:text-4xl">
-                            Choose Your Path
-                        </h2>
-
-                        <p className="mx-auto mt-4 max-w-2xl font-sans text-sm leading-7 text-archive-parchment/70 sm:text-base">
-                            Three realms are waiting. Discover the beings,
-                            deities, and legendary heroes of ancient worlds.
-                        </p>
-                    </div>
-
-                    <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {categories.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className="group overflow-hidden border border-archive-bronze/50 bg-archive-panel transition duration-300 hover:-translate-y-1 hover:border-archive-gold hover:shadow-xl hover:shadow-black/30"
-                            >
-                                <div className="relative aspect-[4/3] overflow-hidden bg-archive-night">
-                                    <img
-                                        src={item.image}
-                                        alt={item.title}
-                                        className="h-full w-full object-cover object-[50%_25%] transition duration-700 group-hover:scale-110"
+                            return (
+                                <Link
+                                    key={hall.href}
+                                    href={hall.href}
+                                    className="arch group flex min-h-[26rem] flex-col items-center justify-end border px-5 pb-8 text-center transition hover:-translate-y-1"
+                                    style={{
+                                        borderColor: `${color}66`,
+                                        background: `linear-gradient(to bottom, ${color}26, #121117)`,
+                                    }}
+                                >
+                                    <HallSymbol
+                                        kind={hall.kind}
+                                        className="mb-8 h-24 w-24"
                                     />
 
-                                    <div className="absolute inset-0 bg-gradient-to-t from-archive-night via-archive-night/20 to-transparent" />
-
-                                    <span className="absolute bottom-4 left-5 font-sans text-[10px] font-bold tracking-[0.25em] text-archive-gold uppercase">
-                                        Explore the Realm
-                                    </span>
-                                </div>
-
-                                <div className="p-6">
-                                    <p className="font-sans text-[10px] font-semibold tracking-[0.2em] text-archive-bronze uppercase">
-                                        {item.tagline}
-                                    </p>
-
-                                    <h3 className="mt-3 font-serif-display text-xl font-semibold tracking-wide text-archive-gold transition group-hover:text-archive-parchment sm:text-2xl">
-                                        {item.title}
+                                    <h3 className="font-serif-display text-2xl text-archive-parchment">
+                                        {hall.title}
                                     </h3>
 
-                                    <p className="mt-3 font-sans text-sm leading-7 text-archive-parchment/70">
-                                        {item.text}
+                                    <p className="mt-2 font-sans text-xs leading-5 text-archive-parchment/75">
+                                        {hall.text}
+                                    </p>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </Band>
+
+                {/* FROM THE ARCHIVE */}
+                <Band>
+                    <h2 className="heading-caps text-3xl text-archive-parchment">
+                        From the archive
+                    </h2>
+
+                    <div className="mt-10 grid gap-8 lg:grid-cols-[3fr_2fr]">
+                        {/* Featured parchment card */}
+                        <Link
+                            href={featured.href}
+                            className="flex min-h-[22rem] flex-col justify-between bg-archive-parchment p-8 text-archive-ink transition hover:brightness-105"
+                        >
+                            <div>
+                                <p
+                                    className="label-caps"
+                                    style={{ color: '#b0553f' }}
+                                >
+                                    {featured.label}
+                                </p>
+
+                                <span
+                                    className="mt-4 block font-serif-display text-8xl leading-none"
+                                    style={{ color: '#b0553f' }}
+                                >
+                                    {featured.name.charAt(0)}
+                                </span>
+                            </div>
+
+                            <div>
+                                <h3 className="font-serif-display text-4xl">
+                                    {featured.name}
+                                </h3>
+
+                                <p className="mt-2 font-sans text-sm">
+                                    {featured.text}
+                                </p>
+                            </div>
+                        </Link>
+
+                        {/* Smaller supporting entries */}
+                        <div className="flex flex-col border-b border-archive-bronze/40">
+                            {supporting.map((item) => (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    className="group border-t border-archive-bronze/60 py-6 transition"
+                                >
+                                    <p
+                                        className="label-caps"
+                                        style={{ color: hallColor[item.kind] }}
+                                    >
+                                        {item.label}
                                     </p>
 
-                                    <div className="mt-6 flex items-center justify-between border-t border-archive-bronze/30 pt-4">
-                                        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-archive-gold uppercase">
-                                            {item.label}
-                                        </span>
-
-                                        <span className="text-lg text-archive-gold transition group-hover:translate-x-1">
-                                            →
-                                        </span>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-
-                {/* FEATURED ARCHIVE */}
-                <section>
-                    <div className="flex flex-col justify-between gap-4 border-b border-archive-bronze/40 pb-5 sm:flex-row sm:items-end">
-                        <div>
-                            <p className="font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
-                                From the Collection
-                            </p>
-
-                            <h2 className="mt-3 font-serif-display text-3xl font-semibold tracking-wide text-archive-gold sm:text-4xl">
-                                A Glimpse of the Archive
-                            </h2>
-
-                            <p className="mt-3 font-sans text-sm text-archive-parchment/70">
-                                A few legendary names waiting to be discovered.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {featured.map((item) => (
-                            <Link
-                                key={item.name}
-                                href={item.href}
-                                className="group overflow-hidden border border-archive-bronze/40 bg-archive-panel transition duration-300 hover:border-archive-gold hover:shadow-xl hover:shadow-black/20"
-                            >
-                                <div className="relative aspect-[5/4] overflow-hidden bg-archive-night">
-                                    {item.image ? (
-                                        <img
-                                            src={item.image}
-                                            alt={item.name}
-                                            className="h-full w-full object-cover object-[50%_20%] transition duration-700 group-hover:scale-105"
-                                        />
-                                    ) : (
-                                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-archive-panel to-archive-night">
-                                            <span className="font-serif-display text-8xl text-archive-bronze/50">
-                                                {item.name.charAt(0)}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    <div className="absolute inset-0 bg-gradient-to-t from-archive-night via-transparent to-transparent" />
-
-                                    <span className="absolute bottom-4 left-5 font-sans text-[10px] font-semibold tracking-[0.2em] text-archive-gold uppercase">
-                                        {item.category}
-                                    </span>
-                                </div>
-
-                                <div className="p-6">
-                                    <p className="font-sans text-xs tracking-wide text-archive-bronze">
-                                        {item.culture}
-                                    </p>
-
-                                    <h3 className="mt-2 font-serif-display text-2xl font-semibold text-archive-gold transition group-hover:text-archive-parchment">
+                                    <h3 className="mt-2 font-serif-display text-3xl text-archive-parchment transition group-hover:text-archive-gold">
                                         {item.name}
                                     </h3>
 
-                                    <p className="mt-3 font-sans text-sm leading-7 text-archive-parchment/70">
+                                    <p className="mt-2 font-sans text-sm text-archive-parchment/75">
                                         {item.text}
                                     </p>
-
-                                    <p className="mt-5 font-sans text-[10px] font-bold tracking-[0.2em] text-archive-gold uppercase">
-                                        Discover Legend →
-                                    </p>
-                                </div>
-                            </Link>
-                        ))}
+                                </Link>
+                            ))}
+                        </div>
                     </div>
-                </section>
+                </Band>
 
-                {/* ABOUT SECTION */}
-                <section
-                    className="relative overflow-hidden border border-archive-bronze/50 bg-cover bg-center"
-                    style={{
-                        backgroundImage:
-                            "linear-gradient(rgba(20,18,26,0.90), rgba(20,18,26,0.94)), url('/images/background/parchment.png')",
-                    }}
-                >
-                    <div className="relative z-10 p-7 sm:p-12">
-                        <p className="font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
-                            Preserving the Past
-                        </p>
-
-                        <h2 className="mt-4 font-serif-display text-3xl font-semibold tracking-wide text-archive-gold sm:text-4xl">
-                            About Mythos
-                        </h2>
-
-                        <div className="mt-5 h-px w-20 bg-archive-gold/70" />
-
-                        <p className="mt-6 max-w-3xl font-sans text-sm leading-8 text-archive-parchment/90 sm:text-base">
-                            Mythos is a digital mythology archive dedicated to
-                            exploring legendary stories from different
-                            cultures. Browse entries, discover their origins,
-                            read their descriptions, and explore the images
-                            available in our growing collection.
-                        </p>
-
-                        <p className="mt-4 max-w-3xl font-sans text-sm leading-8 text-archive-parchment/70 sm:text-base">
-                            Every legend carries a story worth remembering.
-                            Mythos brings these stories together in one place
-                            for curious minds and lovers of mythology.
-                        </p>
-                    </div>
-                </section>
-
-                {/* COLLECTION INVITATION */}
-                <section className="relative overflow-hidden border border-archive-gold/50 bg-archive-panel px-6 py-14 text-center sm:px-12 sm:py-20">
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-archive-gold/10 via-transparent to-transparent" />
-
-                    <div className="relative z-10 mx-auto max-w-2xl">
-                        <p className="font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
-                            Your Journey Begins Here
-                        </p>
-
-                        <h2 className="mt-5 font-serif-display text-3xl font-semibold leading-relaxed tracking-wide text-archive-gold sm:text-4xl">
-                            Build Your Own Collection of Legends
-                        </h2>
-
-                        <p className="mx-auto mt-5 max-w-xl font-sans text-sm leading-8 text-archive-parchment/80 sm:text-base">
-                            Save the entries that inspire you, keep personal
-                            notes, and create your own archive of mythology.
+                {/* CLOSING INVITATION */}
+                <Band>
+                    <div className="mx-auto max-w-2xl text-center">
+                        <p className="font-serif-display text-3xl italic leading-snug text-archive-parchment">
+                            Keep the stories that stay with you, and write your
+                            own notes beside them.
                         </p>
 
                         <Link
-                            href="/register"
-                            className="mt-8 inline-block border border-archive-gold bg-archive-gold px-8 py-3 font-sans text-xs font-bold tracking-[0.2em] text-archive-night uppercase transition hover:bg-transparent hover:text-archive-gold"
+                            href={authUser ? '/collection' : '/register'}
+                            className="mt-8 inline-block border border-archive-bronze px-6 py-3 font-sans text-xs text-archive-gold transition hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                         >
-                            Create Your Account
+                            {authUser ? 'Open your collection' : 'Start a collection'}
                         </Link>
                     </div>
-                </section>
-
+                </Band>
             </div>
         </MythosLayout>
     );

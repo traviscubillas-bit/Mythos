@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
 @import 'tailwindcss';
 
 @source '../views';
@@ -7,12 +7,46 @@
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
-    --color-archive-night: #14121a;
-    --color-archive-panel: #1f1b26;
+    --font-serif-display: 'Cormorant Garamond', Georgia, serif;
+
+    /* Existing names, values moved closer to the reference */
+    --color-archive-night: #12111a;
+    --color-archive-panel: #1c1a24;
     --color-archive-gold: #c9a24b;
-    --color-archive-bronze: #8c6a3b;
-    --color-archive-parchment: #efe6d2;
-    --font-serif-display: 'Cinzel', Georgia, serif;
+    --color-archive-bronze: #75603b;
+    --color-archive-parchment: #ebe3ce;
+
+    /* New tokens */
+    --color-archive-ink: #2a2118;
+    --color-archive-teal: #5fb3a1;
+    --color-archive-periwinkle: #a8b0f0;
+    --color-archive-coral: #e08b78;
+}
+
+@layer base {
+    body {
+        background-color: var(--color-archive-night);
+    }
+}
+
+/* Small-caps headings like "THREE HALLS" and "THE STORY" */
+@utility heading-caps {
+    font-family: var(--font-serif-display);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.04em;
+}
+
+/* Small letter-spaced labels like "HERO · MESOPOTAMIAN" */
+@utility label-caps {
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+/* Arched top shared by the emblem frame and the three hall panels */
+@utility arch {
+    border-top-left-radius: 9999px;
+    border-top-right-radius: 9999px;
 }

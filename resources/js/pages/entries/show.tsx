@@ -1,11 +1,32 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import CataloguePlate from '@/components/mythos/catalogue-plate';
+import { hallColor } from '@/components/mythos/hall-symbol';
+import type { HallKind } from '@/components/mythos/hall-symbol';
 import MythosLayout from '@/layouts/mythos-layout';
 import type { Entry } from '@/types/mythos';
 
 type Props = {
     id: string;
     entry: Entry | null;
+};
+
+const kindFor = (category: string): HallKind => {
+    if (category.startsWith('deit')) return 'deity';
+    if (category.startsWith('hero')) return 'hero';
+    return 'creature';
+};
+
+const singular: Record<HallKind, string> = {
+    creature: 'Creature',
+    deity: 'Deity',
+    hero: 'Hero',
+};
+
+const plural: Record<HallKind, string> = {
+    creature: 'Creatures',
+    deity: 'Gods and Goddesses',
+    hero: 'Heroes',
 };
 
 export default function EntryShow({ entry }: Props) {
@@ -57,8 +78,8 @@ export default function EntryShow({ entry }: Props) {
                 <Head title="Entry Not Found | Mythos" />
 
                 <section className="py-20 text-center">
-                    <h1 className="font-serif-display text-3xl font-semibold text-archive-gold">
-                        Entry Not Found
+                    <h1 className="heading-caps text-4xl text-archive-gold">
+                        Entry not found
                     </h1>
 
                     <p className="mt-4 font-sans leading-7 text-archive-parchment">
@@ -67,7 +88,7 @@ export default function EntryShow({ entry }: Props) {
 
                     <Link
                         href="/creatures"
-                        className="mt-8 inline-block rounded border border-archive-gold px-6 py-3 font-sans text-sm transition hover:bg-archive-gold hover:text-archive-night"
+                        className="mt-8 inline-block border border-archive-bronze px-6 py-3 font-sans text-sm text-archive-gold transition hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                     >
                         Back to Creatures
                     </Link>
@@ -76,178 +97,167 @@ export default function EntryShow({ entry }: Props) {
         );
     }
 
+    const kind = kindFor(entry.category);
+    const color = hallColor[kind];
+    const hasImage = Boolean(entry.image) && !imageError;
+
+    // First sentence as an italic standfirst, only when there is more to read below it.
+    const sentences = (entry.description ?? '')
+        .split(/(?<=[.!?])\s+/)
+        .filter(Boolean);
+    const standfirst = sentences.length > 1 ? sentences[0] : null;
+
+    const rows: { label: string; value: string }[] = [
+        { label: 'Category', value: singular[kind] },
+    ];
+    if (entry.culture) rows.push({ label: 'Tradition', value: entry.culture });
+
     return (
         <MythosLayout>
             <Head title={`${entry.name} | Mythos`} />
 
-            <div className="py-8 sm:py-12">
+            {/* Breadcrumb */}
+            <nav
+                aria-label="Breadcrumb"
+                className="font-sans text-xs text-archive-parchment/70"
+            >
+                <Link href="/" className="text-archive-gold hover:underline">
+                    Archive
+                </Link>{' '}
+                /{' '}
                 <Link
                     href={`/${entry.category}`}
-                    className="inline-flex items-center gap-2 font-sans text-sm tracking-wide text-archive-bronze transition-colors duration-200 hover:text-archive-gold"
+                    className="text-archive-gold hover:underline"
                 >
-                    <span aria-hidden="true">←</span>
-                    Back to {entry.category}
-                </Link>
+                    {plural[kind]}
+                </Link>{' '}
+                / {entry.name}
+            </nav>
 
-                <section className="mt-8">
-                    <p className="font-sans text-xs font-semibold uppercase tracking-[0.3em] text-archive-bronze">
-                        {entry.category}
+            {/* Cover + information */}
+            <section className="mt-8 grid gap-10 pb-16 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-16">
+                <div>
+                    {hasImage ? (
+                        <div
+                            className="aspect-[4/5] border p-4"
+                            style={{ borderColor: `${color}99` }}
+                        >
+                            <div className="flex h-full items-center justify-center bg-archive-panel">
+                                <img
+                                    src={entry.image ?? ''}
+                                    alt={entry.name}
+                                    loading="lazy"
+                                    onError={() => setImageError(true)}
+                                    className="max-h-full max-w-full object-contain"
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <CataloguePlate
+                                name={entry.name}
+                                kind={kind}
+                                tradition={entry.culture}
+                            />
+                            <p className="mt-3 font-sans text-xs text-archive-parchment/60">
+                                Artwork unavailable for this entry.
+                            </p>
+                        </>
+                    )}
+                </div>
+
+                <div className="lg:pt-12">
+                    <p className="label-caps" style={{ color }}>
+                        {singular[kind]}
+                        {entry.culture ? ` · ${entry.culture}` : ''}
                     </p>
 
-                    <h1 className="mt-3 font-serif-display text-4xl font-semibold tracking-wide text-archive-gold sm:text-5xl md:text-6xl">
+                    <h1 className="heading-caps mt-3 text-5xl text-archive-gold sm:text-6xl">
                         {entry.name}
                     </h1>
 
-                    {entry.culture && (
-                        <p className="mt-4 font-sans text-sm tracking-wide text-archive-parchment/70">
-                            Origin:{' '}
-                            <span className="text-archive-gold">
-                                {entry.culture}
-                            </span>
+                    {standfirst && (
+                        <p className="mt-5 font-serif-display text-2xl italic leading-snug text-archive-parchment sm:text-3xl">
+                            {standfirst}
                         </p>
                     )}
-                </section>
 
-                <section className="mt-8 overflow-hidden rounded-xl border border-archive-bronze/60 bg-archive-panel">
-                    <div className="flex min-h-[20rem] items-center justify-center bg-archive-night p-4 sm:min-h-[30rem] sm:p-8">
-                        {entry.image && !imageError ? (
-                            <img
-                                src={entry.image}
-                                alt={entry.name}
-                                loading="lazy"
-                                onError={() => setImageError(true)}
-                                className="max-h-[34rem] max-w-full object-contain"
-                            />
-                        ) : (
-                            <div className="flex min-h-[20rem] w-full flex-col items-center justify-center sm:min-h-[30rem]">
-                                <span className="font-serif-display text-8xl font-semibold text-archive-bronze/50 sm:text-9xl">
-                                    {entry.name.charAt(0).toUpperCase()}
-                                </span>
-
-                                <p className="mt-4 font-sans text-xs uppercase tracking-[0.3em] text-archive-bronze/70">
-                                    Artwork unavailable
-                                </p>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="flex flex-col gap-4 border-t border-archive-bronze/50 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                        <div>
-                            <p className="font-serif-display text-lg text-archive-gold">
-                                Preserve this Legend
-                            </p>
-
-                            <p className="mt-1 text-xs text-archive-parchment/60">
-                                Add this entry to your personal archive.
-                            </p>
-                        </div>
-
+                    <div className="mt-8">
                         <button
                             type="button"
                             onClick={saveToCollection}
                             disabled={saving || saved}
-                            className="rounded-sm border border-archive-gold bg-archive-gold/10 px-6 py-3 font-sans text-sm font-semibold tracking-wide text-archive-gold transition hover:bg-archive-gold hover:text-archive-night disabled:cursor-not-allowed disabled:opacity-60"
+                            className="bg-archive-gold px-7 py-3.5 font-sans text-sm font-semibold text-archive-night transition hover:bg-archive-parchment disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {saving
                                 ? 'Saving...'
                                 : saved
-                                  ? '✓ Saved to Collection'
-                                  : '♡ Save to Collection'}
+                                  ? '✓ Saved to collection'
+                                  : 'Save to collection'}
                         </button>
-                    </div>
 
-                    {saveError && (
-                        <p
-                            role="alert"
-                            className="border-t border-red-400/30 px-5 py-3 font-sans text-sm text-red-400 sm:px-8"
-                        >
-                            {saveError}
-                        </p>
-                    )}
-                </section>
-
-                <section className="mt-12 grid gap-8 lg:grid-cols-3">
-                    <div className="lg:col-span-2">
-                        <div className="mb-5">
-                            <p className="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-archive-bronze">
-                                The Archive Record
+                        {saveError && (
+                            <p
+                                role="alert"
+                                className="mt-3 font-sans text-sm text-red-400"
+                            >
+                                {saveError}
                             </p>
-
-                            <h2 className="mt-2 font-serif-display text-2xl font-semibold tracking-wide text-archive-gold sm:text-3xl">
-                                About This Legend
-                            </h2>
-                        </div>
-
-                        <div className="rounded-lg border border-archive-bronze/40 bg-archive-parchment p-6 shadow-lg sm:p-8">
-                            <p className="font-serif-display text-lg font-semibold text-archive-night">
-                                {entry.name}
-                            </p>
-
-                            <div className="my-4 h-px bg-archive-bronze/40" />
-
-                            <p className="font-sans text-base leading-8 text-archive-night/90">
-                                {entry.description ??
-                                    'No description is available for this entry yet.'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <aside className="h-fit rounded-lg border border-archive-bronze/60 bg-archive-panel p-6">
-                        <p className="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-archive-bronze">
-                            Archive Details
-                        </p>
-
-                        <h2 className="mt-2 font-serif-display text-xl font-semibold tracking-wide text-archive-gold">
-                            Entry Information
-                        </h2>
-
-                        <div className="mt-6 space-y-5 font-sans text-sm">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-widest text-archive-bronze">
-                                    Name
-                                </p>
-
-                                <p className="mt-2 text-archive-parchment">
-                                    {entry.name}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-widest text-archive-bronze">
-                                    Category
-                                </p>
-
-                                <p className="mt-2 capitalize text-archive-parchment">
-                                    {entry.category}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-widest text-archive-bronze">
-                                    Culture / Origin
-                                </p>
-
-                                <p className="mt-2 text-archive-parchment">
-                                    {entry.culture ?? 'Unknown'}
-                                </p>
-                            </div>
-                        </div>
-
-                        {entry.source_url && (
-                            <div className="mt-7 border-t border-archive-bronze/40 pt-5">
-                                <a
-                                    href={entry.source_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-sans text-sm text-archive-gold underline underline-offset-4 transition-colors hover:text-archive-parchment"
-                                >
-                                    View Original Source →
-                                </a>
-                            </div>
                         )}
+                    </div>
+
+                    <dl className="mt-8 border-t border-archive-bronze font-sans text-sm">
+                        {rows.map((row) => (
+                            <div
+                                key={row.label}
+                                className="flex gap-8 border-b border-archive-bronze/40 py-4"
+                            >
+                                <dt className="w-32 shrink-0 text-archive-gold/80">
+                                    {row.label}
+                                </dt>
+                                <dd className="text-archive-parchment">
+                                    {row.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </section>
+
+            {/* Parchment story section (full width) */}
+            <section className="relative left-1/2 -mb-8 w-screen -translate-x-1/2 bg-archive-parchment text-archive-ink">
+                <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[1fr_22rem]">
+                    <div>
+                        <h2 className="heading-caps text-3xl">The story</h2>
+
+                        <p className="mt-6 max-w-2xl font-serif-display text-xl leading-9">
+                            {entry.description ??
+                                'No description is available for this entry yet.'}
+                        </p>
+                    </div>
+
+                    <aside>
+                        <div className="border-t border-archive-bronze pt-5">
+                            <h3 className="heading-caps text-xl">Sources</h3>
+
+                            <div className="mt-4 space-y-3 font-sans text-sm">
+                                <p>Entry data: Wikidata</p>
+
+                                {entry.source_url && (
+                                    <a
+                                        href={entry.source_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-block font-semibold underline underline-offset-4 hover:opacity-70"
+                                    >
+                                        View original source →
+                                    </a>
+                                )}
+                            </div>
+                        </div>
                     </aside>
-                </section>
-            </div>
+                </div>
+            </section>
         </MythosLayout>
     );
 }
