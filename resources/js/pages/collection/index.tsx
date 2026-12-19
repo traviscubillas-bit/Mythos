@@ -1,3 +1,4 @@
+
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import MythosLayout from '@/layouts/mythos-layout';
@@ -7,7 +8,7 @@ type Props = {
     favorites: Favorite[];
 };
 
-export default function CollectionIndex({ favorites = [] }: Props) {
+export default function CollectionIndex({ favorites }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [note, setNote] = useState('');
 
@@ -172,7 +173,8 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                             Personal Note
                                         </p>
 
-                                        {editingId === favorite.favorite_id ? (
+                                        {editingId ===
+                                        favorite.favorite_id ? (
                                             <>
                                                 <textarea
                                                     value={note}
