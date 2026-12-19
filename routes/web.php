@@ -3,8 +3,10 @@
 
 use App\Http\Controllers\FavoriteController;
 use App\Services\WikidataService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -32,11 +34,28 @@ Route::get('/heroes', function (WikidataService $wikidata) {
 })->name('heroes.index');
 
 // Individual mythology entry page
-Route::get('/entries/{id}', function (string $id, WikidataService $wikidata) {
-    return Inertia::render('entries/show', [
+Route::get('/entries/{id}', function (
+    string $id,
+    Request $request,
+    WikidataService $wikidata,
+): SymfonyResponse {
+    $entry = $wikidata->getEntry($id);
+    $isSaved = $entry !== null
+        && $request->user()?->favorites()
+            ->where('wikidata_id', $entry['id'])
+            ->exists() === true;
+
+    $response = Inertia::render('entries/show', [
         'id' => $id,
-        'entry' => $wikidata->getEntry($id),
-    ]);
+        'entry' => $entry,
+        'isSaved' => $isSaved,
+    ])->toResponse($request);
+
+    if ($entry === null) {
+        $response->setStatusCode(404);
+    }
+
+    return $response;
 })->name('entries.show');
 
 // User collection and favorites

@@ -9,6 +9,7 @@ import type { Entry } from '@/types/mythos';
 type Props = {
     id: string;
     entry: Entry | null;
+    isSaved: boolean;
 };
 
 const kindFor = (category: string): HallKind => {
@@ -29,14 +30,15 @@ const plural: Record<HallKind, string> = {
     hero: 'Heroes',
 };
 
-export default function EntryShow({ entry }: Props) {
+export default function EntryShow({ entry, isSaved }: Props) {
     const [imageError, setImageError] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [saved, setSaved] = useState(false);
+    const [savedEntryId, setSavedEntryId] = useState<string | null>(null);
     const [saveError, setSaveError] = useState('');
+    const isEntrySaved = isSaved || savedEntryId === entry?.id;
 
     const saveToCollection = () => {
-        if (!entry || saving || saved) return;
+        if (!entry || saving || isEntrySaved) return;
 
         setSaving(true);
         setSaveError('');
@@ -55,7 +57,7 @@ export default function EntryShow({ entry }: Props) {
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setSaved(true);
+                    setSavedEntryId(entry.id);
                 },
                 onError: (errors) => {
                     const firstError = Object.values(errors)[0];
@@ -186,15 +188,24 @@ export default function EntryShow({ entry }: Props) {
                         <button
                             type="button"
                             onClick={saveToCollection}
-                            disabled={saving || saved}
+                            disabled={saving || isEntrySaved}
                             className="bg-archive-gold px-7 py-3.5 font-sans text-sm font-semibold text-archive-night transition hover:bg-archive-parchment disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {saving
                                 ? 'Saving...'
-                                : saved
+                                : isEntrySaved
                                   ? '✓ Saved to collection'
                                   : 'Save to collection'}
                         </button>
+
+                        {isEntrySaved && (
+                            <Link
+                                href="/collection"
+                                className="mt-3 inline-block font-sans text-sm text-archive-gold underline underline-offset-4 transition hover:text-archive-parchment"
+                            >
+                                View My Collection →
+                            </Link>
+                        )}
 
                         {saveError && (
                             <p

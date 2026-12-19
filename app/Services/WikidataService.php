@@ -24,6 +24,8 @@ class WikidataService
 
     private const CACHE_TTL = 86400;
 
+    private const REQUEST_TIMEOUT = 20;
+
     private const CATEGORY_CLASSES = [
         'creatures' => 'Q2239243',
         'deities' => 'Q178885',
@@ -99,6 +101,16 @@ class WikidataService
             return null;
         }
 
+        $cacheKey = "wikidata.entry.{$wikidataId}";
+        $cachedEntry = $this->normalizeCachedEntry(
+            Cache::get($cacheKey),
+            $wikidataId,
+        );
+
+        if ($cachedEntry !== null) {
+            return $cachedEntry;
+        }
+
         try {
             $query = '
                 SELECT ?item ?itemLabel ?description ?image ?categoryType
@@ -132,13 +144,13 @@ class WikidataService
             $response = $this->sendQuery($query);
 
             if (! $response->successful()) {
-                return $this->findFallbackEntry($wikidataId);
+                return $this->findEntryFallback($wikidataId);
             }
 
             $binding = $response->json('results.bindings.0');
 
             if (! is_array($binding)) {
-                return $this->findFallbackEntry($wikidataId);
+                return $this->findEntryFallback($wikidataId);
             }
 
             /** @var array<string, mixed> $binding */
@@ -154,14 +166,22 @@ class WikidataService
             };
 
             if ($category === null) {
-                return $this->findFallbackEntry($wikidataId);
+                return $this->findEntryFallback($wikidataId);
             }
 
-            return $this->normalizeEntry($binding, $category);
+            $entry = $this->normalizeEntry($binding, $category);
+
+            if ($entry === null || $entry['id'] !== $wikidataId) {
+                return $this->findEntryFallback($wikidataId);
+            }
+
+            Cache::put($cacheKey, $entry, self::CACHE_TTL);
+
+            return $entry;
         } catch (Throwable $exception) {
             report($exception);
 
-            return $this->findFallbackEntry($wikidataId);
+            return $this->findEntryFallback($wikidataId);
         }
     }
 
@@ -245,10 +265,90 @@ class WikidataService
             'Accept' => 'application/sparql-results+json',
             'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
         ])
-            ->timeout(90)
+            ->timeout(self::REQUEST_TIMEOUT)
             ->get(self::ENDPOINT, [
                 'query' => $query,
             ]);
+    }
+
+    /**
+     * Find a fallback entry in curated data, then cached category results.
+     *
+     * @return MythologyEntry|null
+     */
+    private function findEntryFallback(string $wikidataId): ?array
+    {
+        return $this->findFallbackEntry($wikidataId)
+            ?? $this->findCachedEntry($wikidataId);
+    }
+
+    /**
+     * Find an entry in the cached results for any mythology category.
+     *
+     * @return MythologyEntry|null
+     */
+    private function findCachedEntry(string $wikidataId): ?array
+    {
+        foreach (array_keys(self::CATEGORY_CLASSES) as $category) {
+            $cachedEntries = Cache::get("wikidata.entries.{$category}");
+
+            if (! is_array($cachedEntries)) {
+                continue;
+            }
+
+            foreach ($cachedEntries as $entry) {
+                $cachedEntry = $this->normalizeCachedEntry($entry, $wikidataId);
+
+                if ($cachedEntry !== null) {
+                    return $cachedEntry;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Validate the shape of an entry read from the cache.
+     *
+     * @return MythologyEntry|null
+     */
+    private function normalizeCachedEntry(mixed $entry, string $wikidataId): ?array
+    {
+        if (! is_array($entry)) {
+            return null;
+        }
+
+        $id = $entry['id'] ?? null;
+        $name = $entry['name'] ?? null;
+        $description = $entry['description'] ?? null;
+        $image = $entry['image'] ?? null;
+        $category = $entry['category'] ?? null;
+        $culture = $entry['culture'] ?? null;
+        $sourceUrl = $entry['source_url'] ?? null;
+
+        if (
+            $id !== $wikidataId ||
+            ! is_string($name) ||
+            ($description !== null && ! is_string($description)) ||
+            ($image !== null && ! is_string($image)) ||
+            ! is_string($category) ||
+            ! array_key_exists($category, self::CATEGORY_CLASSES) ||
+            $culture !== null ||
+            ! is_string($sourceUrl)
+        ) {
+            return null;
+        }
+
+        return [
+            'id' => $wikidataId,
+            'name' => $name,
+            'description' => $description,
+            'image' => $image,
+            'category' => $category,
+            'culture' => null,
+            'source_url' => $sourceUrl,
+        ];
     }
 
     /**

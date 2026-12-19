@@ -122,6 +122,8 @@ class WikidataServiceTest extends TestCase
         $this->assertSame('Zeus', $entry['name']);
         $this->assertSame('Greek god of the sky', $entry['description']);
         $this->assertSame('deities', $entry['category']);
+        $this->assertSame($entry, $service->getEntry('Q37122'));
+        $this->assertSame($entry, Cache::get('wikidata.entry.Q37122'));
 
         Http::assertSent(function ($request) {
             return str_contains(
@@ -129,6 +131,101 @@ class WikidataServiceTest extends TestCase
                 'VALUES ?item { wd:Q37122 }'
             );
         });
+        Http::assertSentCount(1);
+    }
+
+    public function test_it_returns_cached_category_data_when_an_individual_lookup_fails(): void
+    {
+        $cachedEntry = [
+            'id' => 'Q987654321',
+            'name' => 'Cached Legend',
+            'description' => 'A legend from cached category results.',
+            'image' => null,
+            'category' => 'creatures',
+            'culture' => null,
+            'source_url' => 'https://www.wikidata.org/wiki/Q987654321',
+        ];
+
+        Cache::put('wikidata.entries.creatures', [$cachedEntry], 86400);
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([], 503),
+        ]);
+
+        $entry = (new WikidataService)->getEntry('Q987654321');
+
+        $this->assertSame($cachedEntry, $entry);
+        $this->assertFalse(Cache::has('wikidata.entry.Q987654321'));
+        Http::assertSentCount(1);
+    }
+
+    public function test_it_uses_cached_category_data_when_wikidata_has_no_usable_result(): void
+    {
+        $cachedEntry = [
+            'id' => 'Q987654321',
+            'name' => 'Cached Legend',
+            'description' => 'A legend from cached category results.',
+            'image' => null,
+            'category' => 'creatures',
+            'culture' => null,
+            'source_url' => 'https://www.wikidata.org/wiki/Q987654321',
+        ];
+
+        Cache::put('wikidata.entries.creatures', [$cachedEntry], 86400);
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [],
+                ],
+            ]),
+        ]);
+
+        $entry = (new WikidataService)->getEntry('Q987654321');
+
+        $this->assertSame($cachedEntry, $entry);
+        $this->assertFalse(Cache::has('wikidata.entry.Q987654321'));
+        Http::assertSentCount(1);
+    }
+
+    public function test_it_returns_curated_entry_when_wikidata_is_unavailable(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([], 503),
+        ]);
+
+        $entry = (new WikidataService)->getEntry('Q83496');
+
+        $this->assertNotNull($entry);
+        $this->assertSame('Q83496', $entry['id']);
+        $this->assertSame('Cerberus', $entry['name']);
+        $this->assertFalse(Cache::has('wikidata.entry.Q83496'));
+    }
+
+    public function test_it_caches_category_results_after_a_successful_request(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [
+                        [
+                            'item' => [
+                                'value' => 'http://www.wikidata.org/entity/Q987654321',
+                            ],
+                            'itemLabel' => [
+                                'value' => 'Cached Legend',
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $service = new WikidataService;
+
+        $entries = $service->getEntries('creatures');
+
+        $this->assertSame($entries, $service->getEntries('creatures'));
+        $this->assertSame($entries, Cache::get('wikidata.entries.creatures'));
+        Http::assertSentCount(1);
     }
 
     public function test_it_normalizes_http_image_urls_to_https(): void
@@ -203,9 +300,12 @@ class WikidataServiceTest extends TestCase
 
     public function test_it_returns_null_for_an_invalid_wikidata_id(): void
     {
+        Http::fake();
+
         $service = new WikidataService;
 
         $this->assertNull($service->getEntry('invalid'));
+        Http::assertNothingSent();
     }
 
     public function test_it_returns_null_when_wikidata_entry_does_not_exist(): void
@@ -223,5 +323,19 @@ class WikidataServiceTest extends TestCase
         $entry = $service->getEntry('Q999999999');
 
         $this->assertNull($entry);
+        $this->assertFalse(Cache::has('wikidata.entry.Q999999999'));
+    }
+
+    public function test_it_returns_null_for_unknown_entry_when_wikidata_is_unavailable(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([], 503),
+        ]);
+
+        $entry = (new WikidataService)->getEntry('Q9999999999999999');
+
+        $this->assertNull($entry);
+        $this->assertFalse(Cache::has('wikidata.entry.Q9999999999999999'));
+        Http::assertSentCount(1);
     }
 }

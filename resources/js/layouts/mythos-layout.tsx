@@ -23,8 +23,9 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
         }
     ).auth?.user;
 
-    // On the homepage, Log in plays the doorframe zoom before navigating.
-    const goToLogin = (e: MouseEvent<HTMLAnchorElement>) => {
+    // On the homepage, entering login (directly or through Collection) uses
+    // the same doorframe transition before the destination is visited.
+    const visitWithLoginTransition = (e: MouseEvent, destination: string) => {
         if (
             e.metaKey ||
             e.ctrlKey ||
@@ -38,9 +39,9 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
         e.preventDefault();
 
         if (url === '/' && canPlayLoginTransition()) {
-            void playLoginTransition().then(() => router.visit('/login'));
+            void playLoginTransition().then(() => router.visit(destination));
         } else {
-            router.visit('/login');
+            router.visit(destination);
         }
     };
 
@@ -77,6 +78,15 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
 
                         <Link
                             href="/collection"
+                            onClick={
+                                authUser
+                                    ? undefined
+                                    : (e) =>
+                                          visitWithLoginTransition(
+                                              e,
+                                              '/collection',
+                                          )
+                            }
                             className={linkStyle('/collection')}
                         >
                             My Collection
@@ -86,7 +96,9 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                         {!authUser ? (
                             <a
                                 href="/login"
-                                onClick={goToLogin}
+                                onClick={(e) =>
+                                    visitWithLoginTransition(e, '/login')
+                                }
                                 className="border border-archive-bronze px-4 py-2 text-xs text-archive-gold transition-colors duration-200 hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                             >
                                 Log in
