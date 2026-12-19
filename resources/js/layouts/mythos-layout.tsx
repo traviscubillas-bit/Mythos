@@ -81,14 +81,15 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                                     {authUser.name}
                                 </span>
 
+                                
                                 <button
                                     type="button"
-                                    disabled
-                                    title="Logout will be enabled after authentication is verified."
-                                    className="cursor-not-allowed rounded-sm border border-archive-bronze/60 px-4 py-2 text-archive-parchment/40 opacity-60"
+                                    onClick={() => router.post('/logout')}
+                                    className="rounded-sm border border-archive-bronze/60 px-4 py-2 text-archive-parchment/80 transition-colors duration-200 hover:border-archive-gold hover:text-archive-gold"
                                 >
                                     Logout
                                 </button>
+
                             </>
                         )}
                     </nav>
