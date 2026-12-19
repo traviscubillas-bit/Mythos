@@ -22,6 +22,8 @@
     --color-archive-teal: #5fb3a1;
     --color-archive-periwinkle: #a8b0f0;
     --color-archive-coral: #e08b78;
+    /* Panel behind the login emblem (login.tsx already uses bg-archive-login) */
+    --color-archive-login: #201b2a;
 }
 
 @layer base {
@@ -49,4 +51,135 @@
 @utility arch {
     border-top-left-radius: 9999px;
     border-top-right-radius: 9999px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Emblem motion: the serpent ring and star turn slowly, in opposite   */
+/* directions. Transform origins are set inline on each SVG group.     */
+/* ------------------------------------------------------------------ */
+@keyframes mythos-spin-cw {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes mythos-spin-ccw {
+    to {
+        transform: rotate(-360deg);
+    }
+}
+
+@keyframes mythos-spin-accel {
+    to {
+        transform: rotate(2400deg);
+    }
+}
+
+@keyframes mythos-spin-accel-r {
+    to {
+        transform: rotate(-2400deg);
+    }
+}
+
+.emblem-ring {
+    animation: mythos-spin-cw 70s linear infinite;
+}
+
+.emblem-star {
+    animation: mythos-spin-ccw 110s linear infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Home -> Login transition (see lib/login-transition.ts)              */
+/* The doorframe centres and zooms in while the wheel spins faster and */
+/* faster, then the page fades. Login arrives with a zoom-out.         */
+/* ------------------------------------------------------------------ */
+@keyframes mythos-arch-zoom {
+    0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    40% {
+        transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.1);
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(4.5);
+        opacity: 0;
+    }
+}
+
+@keyframes mythos-page-out {
+    0%,
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes mythos-arrive {
+    from {
+        transform: scale(3);
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@keyframes mythos-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+html.mythos-leaving [data-emblem-ring] {
+    animation: mythos-spin-accel 1.2s cubic-bezier(0.7, 0, 1, 0.6) forwards;
+}
+
+html.mythos-leaving [data-emblem-star] {
+    animation: mythos-spin-accel-r 1.2s cubic-bezier(0.7, 0, 1, 0.6) forwards;
+}
+
+html.mythos-leaving [data-hero-arch] {
+    position: relative;
+    z-index: 60;
+    animation: mythos-arch-zoom 1.2s cubic-bezier(0.5, 0, 0.4, 1) forwards;
+}
+
+html.mythos-leaving #app {
+    animation: mythos-page-out 1.2s ease-in forwards;
+}
+
+html.mythos-arriving .login-arrive {
+    animation: mythos-arrive 1s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+html.mythos-arriving .login-form {
+    animation: mythos-fade-in 0.8s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emblem-ring,
+    .emblem-star,
+    html.mythos-leaving [data-emblem-ring],
+    html.mythos-leaving [data-emblem-star],
+    html.mythos-leaving [data-hero-arch],
+    html.mythos-leaving #app,
+    html.mythos-arriving .login-arrive,
+    html.mythos-arriving .login-form {
+        animation: none;
+    }
 }

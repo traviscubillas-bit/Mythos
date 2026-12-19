@@ -1,11 +1,17 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import CompassEmblem from '@/components/mythos/compass-emblem';
 import MythosLayout from '@/layouts/mythos-layout';
+import { playLoginArrival } from '@/lib/login-transition';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
+
+    // Coming from the homepage doorframe zoom: zoom the emblem back out.
+    useEffect(() => {
+        playLoginArrival();
+    }, []);
 
     const form = useForm({
         email: '',
@@ -29,7 +35,7 @@ export default function Login() {
             <div className="relative left-1/2 -my-8 grid min-h-[calc(100vh-5rem)] w-screen -translate-x-1/2 lg:grid-cols-2">
                 {/* Left panel: emblem + tagline */}
                 <div className="hidden flex-col items-center justify-center bg-archive-login px-8 py-16 lg:flex">
-                    <CompassEmblem className="w-full max-w-[320px]" />
+                    <CompassEmblem className="login-arrive w-full max-w-[320px]" />
 
                     <p className="mt-8 max-w-xs text-center font-serif-display text-3xl italic leading-snug text-archive-parchment">
                         The archive remembers what you saved.
@@ -37,7 +43,7 @@ export default function Login() {
                 </div>
 
                 {/* Right panel: form */}
-                <div className="flex items-center border-archive-bronze/40 bg-archive-night px-6 py-16 sm:px-12 lg:border-l lg:px-20">
+                <div className="login-form flex items-center border-archive-bronze/40 bg-archive-night px-6 py-16 sm:px-12 lg:border-l lg:px-20">
                     <div className="w-full max-w-md">
                         <h1 className="heading-caps text-5xl text-archive-gold">
                             Welcome back

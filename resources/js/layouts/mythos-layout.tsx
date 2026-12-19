@@ -1,5 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import {
+    canPlayLoginTransition,
+    playLoginTransition,
+} from '@/lib/login-transition';
 
 const links = [
     { href: '/creatures', label: 'Creatures' },
@@ -18,6 +22,21 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
             };
         }
     ).auth?.user;
+
+    // On the homepage, Log in plays the doorframe zoom before navigating.
+    const goToLogin = (e: MouseEvent<HTMLAnchorElement>) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+            return; // let the browser open it in a new tab/window
+        }
+
+        e.preventDefault();
+
+        if (url === '/' && canPlayLoginTransition()) {
+            void playLoginTransition().then(() => router.visit('/login'));
+        } else {
+            router.visit('/login');
+        }
+    };
 
     const linkStyle = (href: string) =>
         `border-b pb-1 transition-colors duration-200 ${
@@ -59,12 +78,13 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
 
                         {/* Authentication Navigation */}
                         {!authUser ? (
-                            <Link
+                            <a
                                 href="/login"
+                                onClick={goToLogin}
                                 className="border border-archive-bronze px-4 py-2 text-xs text-archive-gold transition-colors duration-200 hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                             >
                                 Log in
-                            </Link>
+                            </a>
                         ) : (
                             <>
                                 <span className="text-xs text-archive-parchment/60">

@@ -1,8 +1,11 @@
+
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import HeroEmblem from '@/components/mythos/hero-emblem';
 import HallSymbol, { hallColor } from '@/components/mythos/hall-symbol';
 import type { HallKind } from '@/components/mythos/hall-symbol';
+import HoverArt from '@/components/mythos/hover-art';
+import StarChart from '@/components/mythos/star-chart';
 import MythosLayout from '@/layouts/mythos-layout';
 
 const halls: {
@@ -43,6 +46,7 @@ const supporting: {
     href: string;
     name: string;
     kind: HallKind;
+    art: 'dragon' | 'athena';
     label: string;
     text: string;
 }[] = [
@@ -50,6 +54,7 @@ const supporting: {
         href: '/creatures',
         name: 'Dragon',
         kind: 'creature',
+        art: 'dragon',
         label: 'Creature · Many cultures',
         text: 'A powerful serpent-like beast that appears in legends across the world.',
     },
@@ -57,6 +62,7 @@ const supporting: {
         href: '/deities',
         name: 'Athena',
         kind: 'deity',
+        art: 'athena',
         label: 'Goddess · Greek',
         text: 'The goddess of wisdom and strategy in Greek mythology.',
     },
@@ -67,19 +73,29 @@ function Band({
     children,
     id,
     first = false,
+    background,
 }: {
     children: ReactNode;
     id?: string;
     first?: boolean;
+    background?: ReactNode;
 }) {
+    const bandClassName = [
+        'relative',
+        'left-1/2',
+        'w-screen',
+        '-translate-x-1/2',
+        'scroll-mt-16',
+        first ? '' : 'border-t border-archive-bronze/30',
+    ]
+        .filter(Boolean)
+        .join(' ');
+
     return (
-        <section
-            id={id}
-            className={`relative left-1/2 w-screen -translate-x-1/2 scroll-mt-16 ${
-                first ? '' : 'border-t border-archive-bronze/30'
-            }`}
-        >
-            <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+        <section id={id} className={bandClassName}>
+            {background}
+
+            <div className="relative mx-auto max-w-7xl px-6 py-16 sm:py-20">
                 {children}
             </div>
         </section>
@@ -100,7 +116,7 @@ export default function Welcome() {
 
             <div className="-my-8">
                 {/* HERO */}
-                <Band first>
+                <Band first background={<StarChart />}>
                     <div className="grid items-center gap-12 lg:grid-cols-2">
                         <div>
                             <p className="label-caps text-archive-gold">
@@ -108,13 +124,14 @@ export default function Welcome() {
                             </p>
 
                             <h1 className="mt-6 font-serif-display text-5xl leading-[1.05] text-archive-parchment sm:text-6xl lg:text-7xl">
-                                Every culture has its monsters.
+                                Where Legends Live Forever.
                             </h1>
 
-                            <p className="mt-6 max-w-md font-sans text-sm leading-7 text-archive-parchment/85 sm:text-base">
-                                And its gods, and its heroes. Wander the
-                                creatures and legends people have carried from
-                                fire to page.
+                            <p className="mt-6 max-w-lg font-sans text-sm leading-7 text-archive-parchment/85 sm:text-base">
+                                Discover the gods, creatures, and heroes woven
+                                into the stories of ancient civilizations.
+                                Explore the myths that shaped cultures and
+                                continue to inspire generations.
                             </p>
 
                             <div className="mt-8 flex flex-wrap items-center gap-6">
@@ -159,15 +176,20 @@ export default function Welcome() {
                                 <Link
                                     key={hall.href}
                                     href={hall.href}
-                                    className="arch group flex min-h-[26rem] flex-col items-center justify-end border px-5 pb-8 text-center transition hover:-translate-y-1"
+                                    className="arch group relative isolate flex min-h-[26rem] flex-col items-center justify-end overflow-hidden border px-5 pb-8 text-center transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(200,166,75,0.12)]"
                                     style={{
-                                        borderColor: `${color}66`,
-                                        background: `linear-gradient(to bottom, ${color}26, #121117)`,
+                                        borderColor: color + '66',
+                                        background:
+                                            'linear-gradient(to bottom, ' +
+                                            color +
+                                            '26, #121117)',
                                     }}
                                 >
+                                    <HoverArt kind={hall.kind} />
+
                                     <HallSymbol
                                         kind={hall.kind}
-                                        className="mb-8 h-24 w-24"
+                                        className="mb-8 h-24 w-24 transition duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_12px_rgba(200,166,75,0.35)] motion-reduce:transition-none"
                                     />
 
                                     <h3 className="font-serif-display text-2xl text-archive-parchment">
@@ -193,20 +215,16 @@ export default function Welcome() {
                         {/* Featured parchment card */}
                         <Link
                             href={featured.href}
-                            className="flex min-h-[22rem] flex-col justify-between bg-archive-parchment p-8 text-archive-ink transition hover:brightness-105"
+                            className="group relative isolate flex min-h-[22rem] flex-col justify-between overflow-hidden bg-archive-parchment p-8 text-archive-ink transition-colors duration-500 hover:text-archive-ink focus-visible:text-archive-ink"
                         >
+                            <HoverArt kind="gilgamesh" />
+
                             <div>
-                                <p
-                                    className="label-caps"
-                                    style={{ color: '#b0553f' }}
-                                >
+                                <p className="label-caps text-[#b0553f]">
                                     {featured.label}
                                 </p>
 
-                                <span
-                                    className="mt-4 block font-serif-display text-8xl leading-none"
-                                    style={{ color: '#b0553f' }}
-                                >
+                                <span className="mt-4 block font-serif-display text-8xl leading-none text-[#b0553f]">
                                     {featured.name.charAt(0)}
                                 </span>
                             </div>
@@ -223,13 +241,15 @@ export default function Welcome() {
                         </Link>
 
                         {/* Smaller supporting entries */}
-                        <div className="flex flex-col border-b border-archive-bronze/40">
+                        <div className="flex flex-col">
                             {supporting.map((item) => (
                                 <Link
                                     key={item.name}
                                     href={item.href}
-                                    className="group border-t border-archive-bronze/60 py-6 transition"
+                                    className="group relative isolate -mx-5 overflow-hidden border-t border-archive-bronze/60 px-5 py-6 transition last:border-b"
                                 >
+                                    <HoverArt kind={item.art} />
+
                                     <p
                                         className="label-caps"
                                         style={{ color: hallColor[item.kind] }}
