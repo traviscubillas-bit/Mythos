@@ -2,10 +2,22 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
+/**
+ * @phpstan-type MythologyEntry array{
+ *     id: string,
+ *     name: string,
+ *     description: string|null,
+ *     image: string|null,
+ *     category: string,
+ *     culture: null,
+ *     source_url: string
+ * }
+ */
 class WikidataService
 {
     private const ENDPOINT = 'https://query.wikidata.org/sparql';
@@ -20,6 +32,8 @@ class WikidataService
 
     /**
      * Retrieve entries for a mythology category.
+     *
+     * @return array<int, MythologyEntry>
      */
     public function getEntries(string $category): array
     {
@@ -32,6 +46,7 @@ class WikidataService
         $cachedEntries = Cache::get($cacheKey);
 
         if (is_array($cachedEntries) && $cachedEntries !== []) {
+            /** @var array<int, MythologyEntry> $cachedEntries */
             return $cachedEntries;
         }
 
@@ -46,6 +61,11 @@ class WikidataService
 
             $bindings = $response->json('results.bindings', []);
 
+            if (! is_array($bindings)) {
+                return $this->getFallbackEntries($category);
+            }
+
+            /** @var array<int, array<string, mixed>> $bindings */
             $entries = collect($bindings)
                 ->map(fn (array $item) => $this->normalizeEntry($item, $category))
                 ->filter(fn (?array $entry) => $entry !== null)
@@ -57,6 +77,7 @@ class WikidataService
                 return $this->getFallbackEntries($category);
             }
 
+            /** @var array<int, MythologyEntry> $entries */
             Cache::put($cacheKey, $entries, self::CACHE_TTL);
 
             return $entries;
@@ -69,6 +90,8 @@ class WikidataService
 
     /**
      * Retrieve one Wikidata entry by its QID.
+     *
+     * @return MythologyEntry|null
      */
     public function getEntry(string $wikidataId): ?array
     {
@@ -118,6 +141,7 @@ class WikidataService
                 return $this->findFallbackEntry($wikidataId);
             }
 
+            /** @var array<string, mixed> $binding */
             $categoryId = basename(
                 $binding['categoryType']['value'] ?? ''
             );
@@ -215,7 +239,7 @@ class WikidataService
     /**
      * Send a SPARQL query to Wikidata.
      */
-    private function sendQuery(string $query)
+    private function sendQuery(string $query): Response
     {
         return Http::withHeaders([
             'Accept' => 'application/sparql-results+json',
@@ -229,6 +253,9 @@ class WikidataService
 
     /**
      * Convert a Wikidata result into the application's entry format.
+     *
+     * @param  array<string, mixed>  $item
+     * @return MythologyEntry|null
      */
     private function normalizeEntry(array $item, string $category): ?array
     {
@@ -289,24 +316,30 @@ class WikidataService
 
     /**
      * Return curated fallback entries for a category.
+     *
+     * @return array<int, MythologyEntry>
      */
     private function getFallbackEntries(string $category): array
     {
         $fallbackData = require database_path('seeders/data/mythology.php');
 
+        /** @var array<string, array<int, MythologyEntry>> $fallbackData */
         return $fallbackData[$category] ?? [];
     }
 
     /**
      * Find one entry in the curated fallback data.
+     *
+     * @return MythologyEntry|null
      */
     private function findFallbackEntry(string $wikidataId): ?array
     {
         $fallbackData = require database_path('seeders/data/mythology.php');
 
+        /** @var array<string, array<int, MythologyEntry>> $fallbackData */
         foreach ($fallbackData as $entries) {
             foreach ($entries as $entry) {
-                if (($entry['id'] ?? null) === $wikidataId) {
+                if ($entry['id'] === $wikidataId) {
                     return $entry;
                 }
             }
