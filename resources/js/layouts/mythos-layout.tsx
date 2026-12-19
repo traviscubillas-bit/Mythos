@@ -9,7 +9,23 @@ const links = [
 ];
 
 export default function MythosLayout({ children }: { children: ReactNode }) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+
+    // Read the authenticated user from Inertia's shared props.
+    const authUser = (
+        props as typeof props & {
+            auth?: {
+                user?: { id: number; name: string } | null;
+            };
+        }
+    ).auth?.user;
+
+    const linkStyle = (href: string) =>
+        `border-b pb-1 transition-colors duration-200 ${
+            url.startsWith(href)
+                ? 'border-archive-gold text-archive-gold'
+                : 'border-transparent text-archive-parchment/80 hover:text-archive-gold'
+        }`;
 
     return (
         <div className="min-h-screen bg-archive-night text-archive-parchment">
@@ -24,38 +40,59 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                         Mythos
                     </Link>
 
-                    {/* Navigation */}                    
-                    <nav className="grid w-full max-w-sm grid-cols-2 justify-items-center gap-x-4 gap-y-4 font-sans text-sm font-medium tracking-wide sm:flex sm:w-auto sm:max-w-none sm:items-center sm:gap-5">
-                        {links.map((link) => {
-                            const isActive = url.startsWith(link.href);
-
-                            return (
-                                <Link
-                                    key={link.href}
-                                    href={link.href}
-                                    className={`border-b pb-1 transition-colors duration-200 ${
-                                        isActive
-                                            ? 'border-archive-gold text-archive-gold'
-                                            : 'border-transparent text-archive-parchment/80 hover:text-archive-gold'
-                                    }`}
-                                >
-                                    {link.label}
-                                </Link>
-                            );
-                        })}
+                    {/* Navigation */}
+                    <nav className="grid w-full grid-cols-2 justify-items-center gap-x-4 gap-y-4 font-sans text-sm font-medium tracking-wide sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-5">
+                        {links.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                className={linkStyle(link.href)}
+                            >
+                                {link.label}
+                            </Link>
+                        ))}
 
                         <Link
                             href="/collection"
-                            className={`border-b pb-1 font-sans text-sm font-medium tracking-wide transition-colors duration-200 ${
-                                url.startsWith('/collection')
-                                    ? 'border-archive-gold text-archive-gold'
-                                    : 'border-transparent text-archive-parchment/80 hover:text-archive-gold'
-                            }`}
+                            className={linkStyle('/collection')}
                         >
                             My Collection
                         </Link>
-                    </nav>
 
+                        {/* Authentication Navigation */}
+                        {!authUser ? (
+                            <>
+                                <Link
+                                    href="/login"
+                                    className={linkStyle('/login')}
+                                >
+                                    Login
+                                </Link>
+
+                                <Link
+                                    href="/register"
+                                    className="rounded-sm border border-archive-gold px-4 py-2 text-archive-gold transition-colors duration-200 hover:bg-archive-gold hover:text-archive-night"
+                                >
+                                    Register
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <span className="text-xs text-archive-parchment/60">
+                                    {authUser.name}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled
+                                    title="Logout will be enabled after authentication is verified."
+                                    className="cursor-not-allowed rounded-sm border border-archive-bronze/60 px-4 py-2 text-archive-parchment/40 opacity-60"
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        )}
+                    </nav>
                 </div>
             </header>
 

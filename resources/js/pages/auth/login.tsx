@@ -26,7 +26,7 @@ export default function Login() {
                 <div className="w-full max-w-md rounded-xl border border-archive-bronze bg-archive-panel p-6 shadow-xl sm:p-8">
 
                     {/* Heading */}
-                    <div className="mb-8 text-center">s
+                    <div className="mb-8 text-center">
                         <h1 className="font-serif-display text-4xl text-archive-gold">
                             Welcome Back
                         </h1>
