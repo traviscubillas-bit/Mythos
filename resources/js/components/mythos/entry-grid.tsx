@@ -84,7 +84,7 @@ export default function EntryGrid({
             )}
 
             {visibleEntries.length === 0 ? (
-                <p className="border border-archive-bronze/60 p-8 text-center font-serif-display text-xl italic text-archive-parchment/80">
+                <p className="border border-archive-bronze/60 p-8 text-center font-serif-display text-xl text-archive-parchment/80 italic">
                     Nothing in this hall matches your search.
                 </p>
             ) : (

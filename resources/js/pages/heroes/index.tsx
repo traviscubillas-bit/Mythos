@@ -1,4 +1,3 @@
-
 import { Head } from '@inertiajs/react';
 import EntryGrid from '@/components/mythos/entry-grid';
 import SectionIntro from '@/components/mythos/section-intro';

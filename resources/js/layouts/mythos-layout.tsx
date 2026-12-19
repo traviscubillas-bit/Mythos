@@ -25,7 +25,13 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
 
     // On the homepage, Log in plays the doorframe zoom before navigating.
     const goToLogin = (e: MouseEvent<HTMLAnchorElement>) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey ||
+            e.button !== 0
+        ) {
             return; // let the browser open it in a new tab/window
         }
 
@@ -52,7 +58,7 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                     {/* Mythos Logo */}
                     <Link
                         href="/"
-                        className="font-serif-display text-xl font-medium uppercase tracking-[0.25em] text-archive-gold transition-colors duration-200 hover:text-archive-parchment"
+                        className="font-serif-display text-xl font-medium tracking-[0.25em] text-archive-gold uppercase transition-colors duration-200 hover:text-archive-parchment"
                     >
                         Mythos
                     </Link>

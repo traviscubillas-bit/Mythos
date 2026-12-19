@@ -37,7 +37,7 @@ export default function Login() {
                 <div className="hidden flex-col items-center justify-center bg-archive-login px-8 py-16 lg:flex">
                     <CompassEmblem className="login-arrive w-full max-w-[320px]" />
 
-                    <p className="mt-8 max-w-xs text-center font-serif-display text-3xl italic leading-snug text-archive-parchment">
+                    <p className="mt-8 max-w-xs text-center font-serif-display text-3xl leading-snug text-archive-parchment italic">
                         The archive remembers what you saved.
                     </p>
                 </div>
@@ -95,7 +95,9 @@ export default function Login() {
                                 <div className="relative">
                                     <input
                                         id="password"
-                                        type={showPassword ? 'text' : 'password'}
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
                                         value={form.data.password}
                                         onChange={(e) =>
                                             form.setData(
@@ -156,7 +158,9 @@ export default function Login() {
                                 disabled={form.processing}
                                 className="w-full bg-archive-gold px-4 py-4 text-sm font-semibold text-archive-night transition hover:bg-archive-parchment disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {form.processing ? 'Entering archive...' : 'Log in'}
+                                {form.processing
+                                    ? 'Entering archive...'
+                                    : 'Log in'}
                             </button>
                         </form>
 

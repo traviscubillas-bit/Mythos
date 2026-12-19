@@ -9,7 +9,7 @@ export default function SectionIntro({ title, subtitle, text }: Props) {
         <section className="mb-10">
             <p className="label-caps text-archive-gold">{subtitle}</p>
 
-            <h1 className="heading-caps mt-3 text-5xl text-archive-parchment md:text-6xl">
+            <h1 className="mt-3 heading-caps text-5xl text-archive-parchment md:text-6xl">
                 {title}
             </h1>
 

@@ -4,7 +4,10 @@ type Props = {
     tint?: string;
 };
 
-export default function HeroEmblem({ className = '', tint = '#caa24b' }: Props) {
+export default function HeroEmblem({
+    className = '',
+    tint = '#caa24b',
+}: Props) {
     return (
         <svg
             viewBox="0 0 400 500"
@@ -31,8 +34,23 @@ export default function HeroEmblem({ className = '', tint = '#caa24b' }: Props) 
             />
 
             {/* Thin inner rings */}
-            <circle cx="200" cy="250" r="82" fill="none" stroke="#75603b" strokeWidth="1" />
-            <circle cx="200" cy="250" r="66" fill="none" stroke="#75603b" strokeWidth="1" opacity="0.6" />
+            <circle
+                cx="200"
+                cy="250"
+                r="82"
+                fill="none"
+                stroke="#75603b"
+                strokeWidth="1"
+            />
+            <circle
+                cx="200"
+                cy="250"
+                r="66"
+                fill="none"
+                stroke="#75603b"
+                strokeWidth="1"
+                opacity="0.6"
+            />
 
             {/* Serpent ring with tick marks: turns slowly clockwise */}
             <g
@@ -40,7 +58,14 @@ export default function HeroEmblem({ className = '', tint = '#caa24b' }: Props) 
                 data-emblem-ring
                 style={{ transformOrigin: '200px 250px' }}
             >
-                <circle cx="200" cy="250" r="105" fill="none" stroke="#7ebbab" strokeWidth="16" />
+                <circle
+                    cx="200"
+                    cy="250"
+                    r="105"
+                    fill="none"
+                    stroke="#7ebbab"
+                    strokeWidth="16"
+                />
                 <circle
                     cx="200"
                     cy="250"
@@ -51,7 +76,14 @@ export default function HeroEmblem({ className = '', tint = '#caa24b' }: Props) 
                     strokeDasharray="2.4 7.6"
                 />
                 {/* Serpent head */}
-                <ellipse cx="220" cy="146" rx="16" ry="10" fill="#7ebbab" transform="rotate(14 220 146)" />
+                <ellipse
+                    cx="220"
+                    cy="146"
+                    rx="16"
+                    ry="10"
+                    fill="#7ebbab"
+                    transform="rotate(14 220 146)"
+                />
                 <circle cx="224" cy="144" r="2" fill="#1c1a24" />
             </g>
 

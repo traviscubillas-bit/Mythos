@@ -38,7 +38,7 @@ export default function SearchBar({
                     onChange={(e) => onChange(e.target.value)}
                     placeholder={placeholder}
                     autoComplete="off"
-                    className="w-full border border-archive-bronze bg-archive-panel py-3 pr-12 pl-11 font-sans text-sm text-archive-parchment outline-none transition placeholder:text-archive-parchment/40 focus:border-archive-gold [&::-webkit-search-cancel-button]:hidden"
+                    className="w-full border border-archive-bronze bg-archive-panel py-3 pr-12 pl-11 font-sans text-sm text-archive-parchment transition outline-none placeholder:text-archive-parchment/40 focus:border-archive-gold [&::-webkit-search-cancel-button]:hidden"
                 />
 
                 {value && (

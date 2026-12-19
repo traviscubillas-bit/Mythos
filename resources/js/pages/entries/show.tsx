@@ -172,12 +172,12 @@ export default function EntryShow({ entry }: Props) {
                         {entry.culture ? ` · ${entry.culture}` : ''}
                     </p>
 
-                    <h1 className="heading-caps mt-3 text-5xl text-archive-gold sm:text-6xl">
+                    <h1 className="mt-3 heading-caps text-5xl text-archive-gold sm:text-6xl">
                         {entry.name}
                     </h1>
 
                     {standfirst && (
-                        <p className="mt-5 font-serif-display text-2xl italic leading-snug text-archive-parchment sm:text-3xl">
+                        <p className="mt-5 font-serif-display text-2xl leading-snug text-archive-parchment italic sm:text-3xl">
                             {standfirst}
                         </p>
                     )}

@@ -31,7 +31,11 @@ export default function CollectionIndex({ favorites = [] }: Props) {
     };
 
     const removeFavorite = (favoriteId: number) => {
-        if (!window.confirm('Are you sure you want to remove this legend from your collection?')) {
+        if (
+            !window.confirm(
+                'Are you sure you want to remove this legend from your collection?',
+            )
+        ) {
             return;
         }
 
@@ -46,7 +50,7 @@ export default function CollectionIndex({ favorites = [] }: Props) {
 
             <div className="py-8 sm:py-12">
                 <section className="mb-10">
-                    <p className="font-sans text-xs font-semibold uppercase tracking-[0.3em] text-archive-bronze">
+                    <p className="font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
                         Your Personal Archive
                     </p>
 
@@ -67,8 +71,9 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                         Preserved Legends
                     </h2>
 
-                    <span className="font-sans text-xs uppercase tracking-widest text-archive-bronze">
-                        {favorites.length} {favorites.length === 1 ? 'Entry' : 'Entries'}
+                    <span className="font-sans text-xs tracking-widest text-archive-bronze uppercase">
+                        {favorites.length}{' '}
+                        {favorites.length === 1 ? 'Entry' : 'Entries'}
                     </span>
                 </div>
 
@@ -80,7 +85,7 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                             </span>
                         </div>
 
-                        <p className="mt-8 font-sans text-xs font-semibold uppercase tracking-[0.3em] text-archive-bronze">
+                        <p className="mt-8 font-sans text-xs font-semibold tracking-[0.3em] text-archive-bronze uppercase">
                             The Archive Awaits
                         </p>
 
@@ -131,11 +136,13 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                             />
                                         ) : (
                                             <span className="font-serif-display text-7xl text-archive-bronze/50">
-                                                {favorite.name.charAt(0).toUpperCase()}
+                                                {favorite.name
+                                                    .charAt(0)
+                                                    .toUpperCase()}
                                             </span>
                                         )}
 
-                                        <span className="absolute left-4 top-4 rounded-sm border border-archive-gold/50 bg-archive-night/90 px-3 py-1 font-sans text-[10px] font-semibold uppercase tracking-widest text-archive-gold">
+                                        <span className="absolute top-4 left-4 rounded-sm border border-archive-gold/50 bg-archive-night/90 px-3 py-1 font-sans text-[10px] font-semibold tracking-widest text-archive-gold uppercase">
                                             {favorite.category}
                                         </span>
                                     </div>
@@ -150,7 +157,7 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                     </Link>
 
                                     {favorite.culture && (
-                                        <p className="mt-2 font-sans text-xs uppercase tracking-widest text-archive-bronze">
+                                        <p className="mt-2 font-sans text-xs tracking-widest text-archive-bronze uppercase">
                                             {favorite.culture}
                                         </p>
                                     )}
@@ -161,7 +168,7 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                     </p>
 
                                     <div className="mt-5 rounded-md border border-archive-bronze/40 bg-archive-night p-4">
-                                        <p className="font-sans text-[10px] font-semibold uppercase tracking-widest text-archive-bronze">
+                                        <p className="font-sans text-[10px] font-semibold tracking-widest text-archive-bronze uppercase">
                                             Personal Note
                                         </p>
 
@@ -169,7 +176,11 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                             <>
                                                 <textarea
                                                     value={note}
-                                                    onChange={(event) => setNote(event.target.value)}
+                                                    onChange={(event) =>
+                                                        setNote(
+                                                            event.target.value,
+                                                        )
+                                                    }
                                                     maxLength={5000}
                                                     rows={4}
                                                     placeholder="Write your personal note..."
@@ -183,8 +194,14 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                                 <div className="mt-3 flex gap-3">
                                                     <button
                                                         type="button"
-                                                        onClick={() => saveNote(favorite.favorite_id)}
-                                                        disabled={note.length > 5000}
+                                                        onClick={() =>
+                                                            saveNote(
+                                                                favorite.favorite_id,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            note.length > 5000
+                                                        }
                                                         className="rounded-sm border border-archive-gold bg-archive-gold px-4 py-2 font-sans text-xs font-semibold text-archive-night transition hover:bg-archive-parchment disabled:cursor-not-allowed disabled:opacity-50"
                                                     >
                                                         Save Note
@@ -204,17 +221,21 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                             </>
                                         ) : (
                                             <>
-                                                <p className="mt-2 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-archive-parchment/80">
+                                                <p className="mt-2 font-sans text-sm leading-6 break-words whitespace-pre-wrap text-archive-parchment/80">
                                                     {favorite.personal_note ||
                                                         'No personal note added yet.'}
                                                 </p>
 
                                                 <button
                                                     type="button"
-                                                    onClick={() => startEditing(favorite)}
-                                                    className="mt-3 font-sans text-xs font-semibold uppercase tracking-wider text-archive-gold transition hover:text-archive-parchment"
+                                                    onClick={() =>
+                                                        startEditing(favorite)
+                                                    }
+                                                    className="mt-3 font-sans text-xs font-semibold tracking-wider text-archive-gold uppercase transition hover:text-archive-parchment"
                                                 >
-                                                    {favorite.personal_note ? 'Edit Note' : 'Add Note'}
+                                                    {favorite.personal_note
+                                                        ? 'Edit Note'
+                                                        : 'Add Note'}
                                                 </button>
                                             </>
                                         )}
@@ -223,14 +244,18 @@ export default function CollectionIndex({ favorites = [] }: Props) {
                                     <div className="mt-5 flex items-center justify-between gap-3 border-t border-archive-bronze/40 pt-4">
                                         <Link
                                             href={`/entries/${favorite.wikidata_id}`}
-                                            className="font-sans text-xs font-semibold uppercase tracking-wider text-archive-gold transition hover:text-archive-parchment"
+                                            className="font-sans text-xs font-semibold tracking-wider text-archive-gold uppercase transition hover:text-archive-parchment"
                                         >
                                             View Legend →
                                         </Link>
 
                                         <button
                                             type="button"
-                                            onClick={() => removeFavorite(favorite.favorite_id)}
+                                            onClick={() =>
+                                                removeFavorite(
+                                                    favorite.favorite_id,
+                                                )
+                                            }
                                             className="font-sans text-xs text-red-400 transition hover:text-red-300"
                                         >
                                             Remove

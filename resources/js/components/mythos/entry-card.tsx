@@ -53,7 +53,7 @@ export default function EntryCard({ entry }: { entry: Entry }) {
                         <HallSymbol kind={kind} className="h-8 w-8" />
 
                         {entry.culture && (
-                            <span className="label-caps px-4 text-center text-archive-parchment/70">
+                            <span className="px-4 text-center label-caps text-archive-parchment/70">
                                 {entry.culture}
                             </span>
                         )}

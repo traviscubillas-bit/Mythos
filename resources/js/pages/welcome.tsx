@@ -1,4 +1,3 @@
-
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import HeroEmblem from '@/components/mythos/hero-emblem';
@@ -154,7 +153,7 @@ export default function Welcome() {
                         <div className="flex flex-col items-center">
                             <HeroEmblem className="w-full max-w-sm" />
 
-                            <p className="mt-4 font-serif-display text-sm italic text-archive-parchment/70">
+                            <p className="mt-4 font-serif-display text-sm text-archive-parchment/70 italic">
                                 The world serpent, a shape found in many
                                 traditions
                             </p>
@@ -176,7 +175,7 @@ export default function Welcome() {
                                 <Link
                                     key={hall.href}
                                     href={hall.href}
-                                    className="arch group relative isolate flex min-h-[26rem] flex-col items-center justify-end overflow-hidden border px-5 pb-8 text-center transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(200,166,75,0.12)]"
+                                    className="group relative isolate flex min-h-[26rem] flex-col items-center justify-end overflow-hidden arch border px-5 pb-8 text-center transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(200,166,75,0.12)]"
                                     style={{
                                         borderColor: color + '66',
                                         background:
@@ -273,7 +272,7 @@ export default function Welcome() {
                 {/* CLOSING INVITATION */}
                 <Band>
                     <div className="mx-auto max-w-2xl text-center">
-                        <p className="font-serif-display text-3xl italic leading-snug text-archive-parchment">
+                        <p className="font-serif-display text-3xl leading-snug text-archive-parchment italic">
                             Keep the stories that stay with you, and write your
                             own notes beside them.
                         </p>
@@ -282,7 +281,9 @@ export default function Welcome() {
                             href={authUser ? '/collection' : '/register'}
                             className="mt-8 inline-block border border-archive-bronze px-6 py-3 font-sans text-xs text-archive-gold transition hover:border-archive-gold hover:bg-archive-gold hover:text-archive-night"
                         >
-                            {authUser ? 'Open your collection' : 'Start a collection'}
+                            {authUser
+                                ? 'Open your collection'
+                                : 'Start a collection'}
                         </Link>
                     </div>
                 </Band>
