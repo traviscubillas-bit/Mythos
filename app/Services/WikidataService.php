@@ -80,7 +80,7 @@ class WikidataService
             $query = '
                 SELECT ?item ?itemLabel ?description ?image ?categoryType
                 WHERE {
-                    VALUES ?item { wd:' . $wikidataId . ' }
+                    VALUES ?item { wd:'.$wikidataId.' }
 
                     VALUES (?categoryType) {
                         (wd:Q2239243)
@@ -182,9 +182,9 @@ class WikidataService
         return '
             SELECT DISTINCT ?item ?itemLabel ?description ?image
             WHERE {
-                ?item wdt:P31/wdt:P279* wd:' . $categoryClass . '.
+                ?item wdt:P31/wdt:P279* wd:'.$categoryClass.'.
 
-                ' . $exclusions . '
+                '.$exclusions.'
 
                 OPTIONAL {
                     ?item schema:description ?description.

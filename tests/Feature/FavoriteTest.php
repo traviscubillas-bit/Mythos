@@ -157,33 +157,33 @@ class FavoriteTest extends TestCase
         $response->assertRedirect('/login');
     }
 
-        public function test_collection_returns_favorites_in_frontend_format(): void
-{
-    $user = User::factory()->create();
+    public function test_collection_returns_favorites_in_frontend_format(): void
+    {
+        $user = User::factory()->create();
 
-    Favorite::create([
-        'user_id' => $user->id,
-        'wikidata_id' => 'Q35500',
-        'name' => 'Poseidon',
-        'category' => 'deities',
-        'description' => 'Greek god of the sea.',
-        'image_url' => 'https://example.com/poseidon.jpg',
-        'culture' => 'Greek',
-        'source_url' => 'https://www.wikidata.org/wiki/Q35500',
-        'personal_note' => 'My favorite sea deity.',
-    ]);
+        Favorite::create([
+            'user_id' => $user->id,
+            'wikidata_id' => 'Q35500',
+            'name' => 'Poseidon',
+            'category' => 'deities',
+            'description' => 'Greek god of the sea.',
+            'image_url' => 'https://example.com/poseidon.jpg',
+            'culture' => 'Greek',
+            'source_url' => 'https://www.wikidata.org/wiki/Q35500',
+            'personal_note' => 'My favorite sea deity.',
+        ]);
 
-    $response = $this->actingAs($user)->get('/collection');
+        $response = $this->actingAs($user)->get('/collection');
 
-    $response->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('collection/index')
-            ->has('favorites', 1)
-            ->where('favorites.0.favorite_id', Favorite::first()->id)
-            ->where('favorites.0.wikidata_id', 'Q35500')
-            ->where('favorites.0.name', 'Poseidon')
-            ->where('favorites.0.image', 'https://example.com/poseidon.jpg')
-            ->where('favorites.0.personal_note', 'My favorite sea deity.')
-        );
+        $response->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('collection/index')
+                ->has('favorites', 1)
+                ->where('favorites.0.favorite_id', Favorite::first()->id)
+                ->where('favorites.0.wikidata_id', 'Q35500')
+                ->where('favorites.0.name', 'Poseidon')
+                ->where('favorites.0.image', 'https://example.com/poseidon.jpg')
+                ->where('favorites.0.personal_note', 'My favorite sea deity.')
+            );
     }
 }

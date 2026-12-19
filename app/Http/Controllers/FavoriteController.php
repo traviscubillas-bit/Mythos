@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Favorite;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -15,30 +14,28 @@ class FavoriteController extends Controller
     /**
      * Display the authenticated user's favorites.
      */
-    
-public function index(Request $request): InertiaResponse
-{
-    $favorites = $request->user()
-        ->favorites()
-        ->latest()
-        ->get()
-        ->map(fn (Favorite $favorite) => [
-            'favorite_id' => $favorite->id,
-            'wikidata_id' => $favorite->wikidata_id,
-            'name' => $favorite->name,
-            'category' => $favorite->category,
-            'description' => $favorite->description,
-            'image' => $favorite->image_url,
-            'culture' => $favorite->culture,
-            'source_url' => $favorite->source_url,
-            'personal_note' => $favorite->personal_note,
+    public function index(Request $request): InertiaResponse
+    {
+        $favorites = $request->user()
+            ->favorites()
+            ->latest()
+            ->get()
+            ->map(fn (Favorite $favorite) => [
+                'favorite_id' => $favorite->id,
+                'wikidata_id' => $favorite->wikidata_id,
+                'name' => $favorite->name,
+                'category' => $favorite->category,
+                'description' => $favorite->description,
+                'image' => $favorite->image_url,
+                'culture' => $favorite->culture,
+                'source_url' => $favorite->source_url,
+                'personal_note' => $favorite->personal_note,
+            ]);
+
+        return Inertia::render('collection/index', [
+            'favorites' => $favorites,
         ]);
-
-    return Inertia::render('collection/index', [
-        'favorites' => $favorites,
-    ]);
-}
-
+    }
 
     /**
      * Store a new favorite.

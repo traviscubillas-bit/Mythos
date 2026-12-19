@@ -1,10 +1,10 @@
 
 <?php
 
+use App\Http\Controllers\FavoriteController;
+use App\Services\WikidataService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Services\WikidataService;
-use App\Http\Controllers\FavoriteController;
 
 Route::inertia('/', 'welcome')->name('home');
 
