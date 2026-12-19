@@ -1,5 +1,4 @@
-
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import MythosLayout from '@/layouts/mythos-layout';
 import type { Entry } from '@/types/mythos';
@@ -11,6 +10,46 @@ type Props = {
 
 export default function EntryShow({ entry }: Props) {
     const [imageError, setImageError] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [saveError, setSaveError] = useState('');
+
+    const saveToCollection = () => {
+        if (!entry || saving || saved) return;
+
+        setSaving(true);
+        setSaveError('');
+
+        router.post(
+            '/collection',
+            {
+                wikidata_id: entry.id,
+                name: entry.name,
+                category: entry.category,
+                description: entry.description,
+                image_url: entry.image,
+                culture: entry.culture,
+                source_url: entry.source_url,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSaved(true);
+                },
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    setSaveError(
+                        typeof firstError === 'string'
+                            ? firstError
+                            : 'Unable to save this legend. Please try again.',
+                    );
+                },
+                onFinish: () => {
+                    setSaving(false);
+                },
+            },
+        );
+    };
 
     if (!entry) {
         return (
@@ -42,7 +81,6 @@ export default function EntryShow({ entry }: Props) {
             <Head title={`${entry.name} | Mythos`} />
 
             <div className="py-8 sm:py-12">
-                {/* Back Navigation */}
                 <Link
                     href={`/${entry.category}`}
                     className="inline-flex items-center gap-2 font-sans text-sm tracking-wide text-archive-bronze transition-colors duration-200 hover:text-archive-gold"
@@ -51,7 +89,6 @@ export default function EntryShow({ entry }: Props) {
                     Back to {entry.category}
                 </Link>
 
-                {/* Entry Heading */}
                 <section className="mt-8">
                     <p className="font-sans text-xs font-semibold uppercase tracking-[0.3em] text-archive-bronze">
                         {entry.category}
@@ -71,7 +108,6 @@ export default function EntryShow({ entry }: Props) {
                     )}
                 </section>
 
-                {/* Main Artwork */}
                 <section className="mt-8 overflow-hidden rounded-xl border border-archive-bronze/60 bg-archive-panel">
                     <div className="flex min-h-[20rem] items-center justify-center bg-archive-night p-4 sm:min-h-[30rem] sm:p-8">
                         {entry.image && !imageError ? (
@@ -95,7 +131,6 @@ export default function EntryShow({ entry }: Props) {
                         )}
                     </div>
 
-                    {/* Save to Collection - Visual Only */}
                     <div className="flex flex-col gap-4 border-t border-archive-bronze/50 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
                         <div>
                             <p className="font-serif-display text-lg text-archive-gold">
@@ -109,18 +144,29 @@ export default function EntryShow({ entry }: Props) {
 
                         <button
                             type="button"
-                            disabled
-                            title="Save to Collection will be enabled after backend integration."
-                            className="cursor-not-allowed rounded-sm border border-archive-gold/60 bg-archive-gold/10 px-6 py-3 font-sans text-sm font-semibold tracking-wide text-archive-gold/60 opacity-80"
+                            onClick={saveToCollection}
+                            disabled={saving || saved}
+                            className="rounded-sm border border-archive-gold bg-archive-gold/10 px-6 py-3 font-sans text-sm font-semibold tracking-wide text-archive-gold transition hover:bg-archive-gold hover:text-archive-night disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            ♡ Save to Collection
+                            {saving
+                                ? 'Saving...'
+                                : saved
+                                  ? '✓ Saved to Collection'
+                                  : '♡ Save to Collection'}
                         </button>
                     </div>
+
+                    {saveError && (
+                        <p
+                            role="alert"
+                            className="border-t border-red-400/30 px-5 py-3 font-sans text-sm text-red-400 sm:px-8"
+                        >
+                            {saveError}
+                        </p>
+                    )}
                 </section>
 
-                {/* Description and Entry Information */}
                 <section className="mt-12 grid gap-8 lg:grid-cols-3">
-                    {/* Legend Description */}
                     <div className="lg:col-span-2">
                         <div className="mb-5">
                             <p className="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-archive-bronze">
@@ -146,7 +192,6 @@ export default function EntryShow({ entry }: Props) {
                         </div>
                     </div>
 
-                    {/* Entry Information */}
                     <aside className="h-fit rounded-lg border border-archive-bronze/60 bg-archive-panel p-6">
                         <p className="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-archive-bronze">
                             Archive Details
