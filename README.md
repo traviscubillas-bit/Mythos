@@ -153,6 +153,10 @@ queued and are not processed:
 php artisan queue:work database
 ```
 
+Queue workers are long-running and do not reload application code changes.
+After updating code, run `php artisan queue:restart`, then start the worker
+again if it is not managed by a process supervisor.
+
 Open the URL printed by `php artisan serve` (by default
 `http://127.0.0.1:8000`). Stop each development process with `Ctrl+C`.
 
@@ -161,6 +165,12 @@ To create production frontend assets:
 ```powershell
 npm.cmd run build
 ```
+
+For HTTPS production deployments, set `APP_DEBUG=false` and
+`SESSION_SECURE_COOKIE=true` in the deployment environment. The session
+configuration reads `SESSION_SECURE_COOKIE` explicitly and does not infer the
+Secure cookie flag from the request scheme. Do not deploy with local
+`.env.example` settings.
 
 ## Database and seed data
 
@@ -198,9 +208,13 @@ database.
 
 `app/Services/WikidataService.php` queries the Wikidata Query Service at
 `https://query.wikidata.org/sparql`. Each category query returns at most 50
-entries. Category results are selected in random order when fetched, then
-cached. Entry detail requests accept Wikidata IDs in the `Q` followed by
-digits format.
+entries, which the service then caches. The Creatures query currently matches
+direct instances of the Wikidata mythical-creature class `Q2239243`; it does
+not walk the subclass hierarchy, so entries classified only under a subclass
+may be omitted. This narrower query avoids the slow, unbounded hierarchy
+traversal.
+Entry detail requests accept Wikidata IDs in the `Q` followed by digits
+format.
 
 Archive search runs on the server against the fetched category dataset before
 pagination. It matches every whitespace-separated query term against the

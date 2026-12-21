@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Jobs\RefreshMythologyCategory;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -68,11 +70,15 @@ class WikidataService
     /**
      * Refresh a category cache without replacing reliable data with an invalid result.
      */
-    public function refreshCategory(string $category): void
+    public function refreshCategory(string $category): bool
     {
         try {
             if (! array_key_exists($category, self::CATEGORY_CLASSES)) {
-                return;
+                Log::warning('Wikidata category refresh requested for an unsupported category.', [
+                    'category' => $category,
+                ]);
+
+                return false;
             }
 
             $query = $this->buildCategoryQuery($category);
@@ -80,27 +86,60 @@ class WikidataService
             $response = $this->sendQuery($query);
 
             if (! $response->successful()) {
-                return;
+                Log::warning('Wikidata category refresh returned an unsuccessful HTTP response.', [
+                    'category' => $category,
+                    'status' => $response->status(),
+                ]);
+
+                return false;
             }
 
-            $bindings = $response->json('results.bindings');
+            $responseData = $response->json();
+            $bindings = is_array($responseData) && is_array($responseData['results'] ?? null)
+                ? ($responseData['results']['bindings'] ?? null)
+                : null;
 
             if (! is_array($bindings) || ! array_is_list($bindings)) {
-                return;
+                Log::warning('Wikidata category refresh returned malformed SPARQL bindings.', [
+                    'category' => $category,
+                ]);
+
+                return false;
+            }
+
+            if ($bindings === []) {
+                Log::warning('Wikidata category refresh returned an empty result set.', [
+                    'category' => $category,
+                    'entry_count' => 0,
+                ]);
+
+                return false;
             }
 
             $entries = [];
 
-            foreach ($bindings as $item) {
+            foreach ($bindings as $index => $item) {
                 if (! is_array($item)) {
-                    return;
+                    Log::warning('Wikidata category refresh contained a malformed binding.', [
+                        'category' => $category,
+                        'binding_index' => $index,
+                    ]);
+
+                    return false;
                 }
 
                 $entry = $this->normalizeEntry($item, $category);
 
-                if ($entry !== null) {
-                    $entries[] = $entry;
+                if ($entry === null) {
+                    Log::warning('Wikidata category refresh contained an invalid entry binding.', [
+                        'category' => $category,
+                        'binding_index' => $index,
+                    ]);
+
+                    return false;
                 }
+
+                $entries[] = $entry;
             }
 
             $entries = collect($entries)
@@ -109,15 +148,39 @@ class WikidataService
                 ->all();
 
             if ($entries === []) {
-                return;
+                Log::warning('Wikidata category refresh produced no valid entries.', [
+                    'category' => $category,
+                    'entry_count' => 0,
+                ]);
+
+                return false;
             }
 
             /** @var array<int, MythologyEntry> $entries */
             $cacheKey = $this->categoryCacheKey($category);
             Cache::put($cacheKey, $entries, self::CACHE_TTL);
             $this->cacheLastKnownGoodEntries($category, $entries);
+
+            Log::info('Wikidata category refresh completed.', [
+                'category' => $category,
+                'entry_count' => count($entries),
+            ]);
+
+            return true;
+        } catch (ConnectionException $exception) {
+            Log::warning('Wikidata category refresh could not connect or timed out.', [
+                'category' => $category,
+                'exception_class' => $exception::class,
+            ]);
+
+            return false;
         } catch (Throwable $exception) {
-            report($exception);
+            Log::error('Wikidata category refresh failed unexpectedly.', [
+                'category' => $category,
+                'exception_class' => $exception::class,
+            ]);
+
+            return false;
         } finally {
             Cache::forget($this->refreshPendingCacheKey($category));
         }
@@ -224,6 +287,9 @@ class WikidataService
     private function buildCategoryQuery(string $category): string
     {
         $categoryClass = self::CATEGORY_CLASSES[$category];
+        $categoryPattern = $category === 'creatures'
+            ? '?item wdt:P31 wd:'.$categoryClass.'.'
+            : '?item wdt:P31/wdt:P279* wd:'.$categoryClass.'.';
 
         $exclusions = match ($category) {
             'deities' => '
@@ -239,7 +305,7 @@ class WikidataService
 
             'creatures' => '
                 FILTER NOT EXISTS {
-                    ?item wdt:P31/wdt:P279* wd:Q178885.
+                    ?item wdt:P31 wd:Q178885.
                 }
             ',
 
@@ -259,7 +325,7 @@ class WikidataService
         return '
             SELECT DISTINCT ?item ?itemLabel ?description ?image
             WHERE {
-                ?item wdt:P31/wdt:P279* wd:'.$categoryClass.'.
+                '.$categoryPattern.'
 
                 '.$exclusions.'
 
@@ -284,7 +350,6 @@ class WikidataService
                     )
                 )
             }
-            ORDER BY RAND()
             LIMIT 50
         ';
     }

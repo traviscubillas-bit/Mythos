@@ -7,8 +7,10 @@ use App\Services\WikidataService;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\TestCase;
 
 class WikidataServiceTest extends TestCase
@@ -91,7 +93,7 @@ class WikidataServiceTest extends TestCase
                     (new WikidataService)->getEntries($category),
                     "{$category} should retain its last-known-good entries after a {$failureMode} response.",
                 );
-                $this->runCategoryRefresh($category);
+                $this->assertFalse((new WikidataService)->refreshCategory($category));
 
                 $this->assertSame($entries, Cache::get($lastKnownGoodCacheKey));
                 $this->assertFalse(Cache::has($freshCacheKey));
@@ -114,7 +116,7 @@ class WikidataServiceTest extends TestCase
                     (new WikidataService)->getEntries($category),
                     "{$category} should use only curated entries when no cached snapshot exists.",
                 );
-                $this->runCategoryRefresh($category);
+                $this->assertFalse((new WikidataService)->refreshCategory($category));
 
                 $this->assertFalse(Cache::has("wikidata.entries.{$category}"));
                 $this->assertFalse(Cache::has("wikidata.entries.last-good.{$category}"));
@@ -277,7 +279,7 @@ class WikidataServiceTest extends TestCase
         $service = new WikidataService;
 
         $entries = $service->getEntries('creatures');
-        $this->runCategoryRefresh('creatures');
+        $this->assertFalse($service->refreshCategory('creatures'));
 
         $this->assertNotEmpty($entries);
         $this->assertEquals('creatures', $entries[0]['category']);
@@ -294,7 +296,7 @@ class WikidataServiceTest extends TestCase
         $service = new WikidataService;
 
         $entries = $service->getEntries('deities');
-        $this->runCategoryRefresh('deities');
+        $this->assertFalse($service->refreshCategory('deities'));
 
         $this->assertNotEmpty($entries);
         $this->assertEquals('deities', $entries[0]['category']);
@@ -499,6 +501,143 @@ class WikidataServiceTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_creature_query_uses_direct_instances_without_random_sorting_or_subclass_traversal(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [
+                        [
+                            'item' => [
+                                'value' => 'http://www.wikidata.org/entity/Q987654321',
+                            ],
+                            'itemLabel' => [
+                                'value' => 'Test Creature',
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        Log::spy();
+
+        $this->assertTrue((new WikidataService)->refreshCategory('creatures'));
+
+        $query = null;
+        Http::assertSent(function (ClientRequest $request) use (&$query): bool {
+            $query = $request['query'];
+
+            return is_string($query);
+        });
+
+        $this->assertIsString($query);
+        $this->assertStringContainsString('?item wdt:P31 wd:Q2239243.', $query);
+        $this->assertStringContainsString('?item wdt:P31 wd:Q178885.', $query);
+        $this->assertStringNotContainsString('wdt:P31/wdt:P279*', $query);
+        $this->assertStringNotContainsString('ORDER BY RAND()', $query);
+        $this->assertStringContainsString('LIMIT 50', $query);
+        $this->assertStringContainsString('SERVICE wikibase:label', $query);
+        $this->assertTrue(Cache::has('wikidata.entries.creatures'));
+        $this->assertTrue(Cache::has('wikidata.entries.last-good.creatures'));
+        Log::shouldHaveReceived('info')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Wikidata category refresh completed.'
+                && $context === ['category' => 'creatures', 'entry_count' => 1])
+            ->once();
+    }
+
+    public function test_other_category_queries_keep_their_category_classes_and_limit(): void
+    {
+        foreach ([
+            'deities' => 'Q178885',
+            'heroes' => 'Q162244',
+        ] as $category => $categoryQid) {
+            Cache::flush();
+            Http::fake([
+                'query.wikidata.org/*' => Http::response([
+                    'results' => [
+                        'bindings' => [
+                            [
+                                'item' => [
+                                    'value' => 'http://www.wikidata.org/entity/Q987654321',
+                                ],
+                                'itemLabel' => [
+                                    'value' => 'Test Entry',
+                                ],
+                            ],
+                        ],
+                    ],
+                ]),
+            ]);
+
+            $this->assertTrue((new WikidataService)->refreshCategory($category));
+
+            $query = null;
+            Http::assertSent(function (ClientRequest $request) use (&$query): bool {
+                $query = $request['query'];
+
+                return is_string($query);
+            });
+
+            $this->assertIsString($query);
+            $this->assertStringContainsString('wd:'.$categoryQid.'.', $query);
+            $this->assertStringContainsString('wdt:P31/wdt:P279*', $query);
+            $this->assertStringNotContainsString('ORDER BY RAND()', $query);
+            $this->assertStringContainsString('LIMIT 50', $query);
+        }
+    }
+
+    public function test_refresh_logs_structured_http_failures_and_the_queue_job_fails(): void
+    {
+        $entries = $this->lastKnownGoodEntries('creatures');
+        Cache::put('wikidata.entries.last-good.creatures', $entries, 30 * 24 * 60 * 60);
+        Http::fake([
+            'query.wikidata.org/*' => Http::response(['error' => 'not logged'], 503),
+        ]);
+        Log::spy();
+
+        $this->assertFalse((new WikidataService)->refreshCategory('creatures'));
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Wikidata category refresh returned an unsuccessful HTTP response.'
+                && $context === ['category' => 'creatures', 'status' => 503])
+            ->once();
+        $this->assertSame($entries, Cache::get('wikidata.entries.last-good.creatures'));
+        $this->assertFalse(Cache::has('wikidata.entries.creatures'));
+
+        try {
+            (new RefreshMythologyCategory('creatures'))->handle(new WikidataService);
+            $this->fail('The refresh job should fail when Wikidata returns an unsuccessful response.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(
+                'Wikidata refresh failed for category [creatures].',
+                $exception->getMessage(),
+            );
+        }
+
+        $this->assertFalse(Cache::has('wikidata.entries.creatures'));
+        $this->assertSame($entries, Cache::get('wikidata.entries.last-good.creatures'));
+    }
+
+    public function test_refresh_logs_connection_failures_without_logging_exception_details(): void
+    {
+        Http::fake([
+            'query.wikidata.org/*' => Http::failedConnection('The test simulates a timeout.'),
+        ]);
+        Log::spy();
+
+        $this->assertFalse((new WikidataService)->refreshCategory('creatures'));
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Wikidata category refresh could not connect or timed out.'
+                && $context === [
+                    'category' => 'creatures',
+                    'exception_class' => 'Illuminate\\Http\\Client\\ConnectionException',
+                ])
+            ->once();
+        $this->assertFalse(Cache::has('wikidata.entries.creatures'));
+        $this->assertFalse(Cache::has('wikidata.entries.last-good.creatures'));
+    }
+
     public function test_failed_queued_refresh_preserves_last_known_good_entries_and_releases_guard(): void
     {
         $entries = $this->lastKnownGoodEntries('creatures');
@@ -514,7 +653,7 @@ class WikidataServiceTest extends TestCase
         Http::assertNothingSent();
         Queue::assertPushed(RefreshMythologyCategory::class, fn (RefreshMythologyCategory $job): bool => $job->category === 'creatures');
 
-        $this->runCategoryRefresh('creatures');
+        $this->assertFalse((new WikidataService)->refreshCategory('creatures'));
 
         Http::assertSentCount(1);
         $this->assertSame($entries, Cache::get('wikidata.entries.last-good.creatures'));
