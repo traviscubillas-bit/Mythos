@@ -25,7 +25,6 @@ export default function Register() {
 
             <div className="flex min-h-[75vh] items-center justify-center py-10">
                 <div className="w-full max-w-lg overflow-hidden rounded-xl border border-archive-bronze/60 bg-archive-panel shadow-2xl">
-                    {/* Decorative Header */}
                     <div className="border-b border-archive-bronze/50 bg-archive-night px-6 py-8 text-center sm:px-10">
                         <p className="font-sans text-xs font-semibold tracking-[0.35em] text-archive-bronze uppercase">
                             The Mythos Archive
@@ -43,10 +42,8 @@ export default function Register() {
                         <div className="mx-auto mt-6 h-px w-20 bg-archive-gold/60" />
                     </div>
 
-                    {/* Registration Form */}
                     <div className="p-6 sm:p-10">
                         <form onSubmit={submit} className="space-y-5">
-                            {/* Full Name */}
                             <div>
                                 <label
                                     htmlFor="name"
@@ -75,7 +72,6 @@ export default function Register() {
                                 )}
                             </div>
 
-                            {/* Email */}
                             <div>
                                 <label
                                     htmlFor="email"
@@ -104,7 +100,6 @@ export default function Register() {
                                 )}
                             </div>
 
-                            {/* Password */}
                             <div>
                                 <label
                                     htmlFor="password"
@@ -150,7 +145,6 @@ export default function Register() {
                                 )}
                             </div>
 
-                            {/* Confirm Password */}
                             <div>
                                 <label
                                     htmlFor="password_confirmation"
@@ -200,7 +194,6 @@ export default function Register() {
                                 )}
                             </div>
 
-                            {/* Submit */}
                             <button
                                 type="submit"
                                 disabled={form.processing}
@@ -212,7 +205,6 @@ export default function Register() {
                             </button>
                         </form>
 
-                        {/* Login Link */}
                         <div className="mt-8 border-t border-archive-bronze/40 pt-6 text-center">
                             <p className="font-sans text-sm text-archive-parchment/60">
                                 Already have an account?

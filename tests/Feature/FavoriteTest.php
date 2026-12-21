@@ -34,6 +34,21 @@ class FavoriteTest extends TestCase
         ]);
     }
 
+    public function test_authenticated_user_cannot_save_a_favorite_with_an_invalid_wikidata_id(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/collection', [
+            'wikidata_id' => 'wikidata-Q35500',
+            'name' => 'Poseidon',
+            'category' => 'deities',
+        ]);
+
+        $response->assertSessionHasErrors('wikidata_id');
+
+        $this->assertDatabaseCount('favorites', 0);
+    }
+
     public function test_user_cannot_save_the_same_favorite_twice(): void
     {
         $user = User::factory()->create();

@@ -2,13 +2,14 @@ import { Head } from '@inertiajs/react';
 import EntryGrid from '@/components/mythos/entry-grid';
 import SectionIntro from '@/components/mythos/section-intro';
 import MythosLayout from '@/layouts/mythos-layout';
-import type { Entry } from '@/types/mythos';
+import type { Entry, Paginated } from '@/types/mythos';
 
 type Props = {
-    entries: Entry[];
+    entries: Paginated<Entry>;
+    search?: string;
 };
 
-export default function HeroesIndex({ entries }: Props) {
+export default function HeroesIndex({ entries, search = '' }: Props) {
     return (
         <MythosLayout>
             <Head title="Heroes" />
@@ -20,7 +21,9 @@ export default function HeroesIndex({ entries }: Props) {
             />
 
             <EntryGrid
-                entries={entries ?? []}
+                entries={entries}
+                search={search}
+                searchBasePath="/heroes"
                 searchable
                 searchPlaceholder="Search heroes"
             />

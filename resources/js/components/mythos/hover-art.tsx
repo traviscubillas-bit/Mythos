@@ -30,7 +30,6 @@ type Art = {
 };
 
 const arts: Record<HoverArtKind, Art> = {
-    /* Hall panels (portrait) */
     creature: {
         viewBox: '0 0 300 500',
         shade: SHADE.vertical,
@@ -126,7 +125,6 @@ const arts: Record<HoverArtKind, Art> = {
         ),
     },
 
-    /* Featured parchment card (landscape) */
     gilgamesh: {
         viewBox: '0 0 600 420',
         shade: SHADE.full,
@@ -160,7 +158,6 @@ const arts: Record<HoverArtKind, Art> = {
         ),
     },
 
-    /* Supporting rows (wide) */
     dragon: {
         viewBox: '0 0 600 240',
         shade: SHADE.horizontal,

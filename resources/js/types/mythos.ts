@@ -6,6 +6,7 @@ export type Entry = {
     category: Category;
     description: string | null;
     image: string | null;
+    thumbnail_url?: string | null;
     culture: string | null;
     source_url: string | null;
     favorite_id?: number | null;

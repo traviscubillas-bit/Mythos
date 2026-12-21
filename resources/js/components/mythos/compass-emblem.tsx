@@ -16,7 +16,6 @@ export default function CompassEmblem({
             aria-label="Compass emblem with a serpent ring"
             xmlns="http://www.w3.org/2000/svg"
         >
-            {/* Arched frame */}
             <path
                 d="M20 460 V210 A180 180 0 0 1 380 210 V460 Z"
                 fill="none"
@@ -24,7 +23,6 @@ export default function CompassEmblem({
                 strokeWidth="1.5"
             />
 
-            {/* Serpent ring: turns slowly clockwise */}
             <g
                 className="emblem-ring"
                 style={{ transformOrigin: '200px 240px' }}
@@ -37,7 +35,6 @@ export default function CompassEmblem({
                     stroke="#5fb3a1"
                     strokeWidth="18"
                 />
-                {/* Tick marks: dark dashes across the thick ring */}
                 <circle
                     cx="200"
                     cy="240"
@@ -47,11 +44,9 @@ export default function CompassEmblem({
                     strokeWidth="18"
                     strokeDasharray="2.5 7.2"
                 />
-                {/* Serpent head */}
                 <ellipse cx="200" cy="140" rx="17" ry="11" fill="#5fb3a1" />
             </g>
 
-            {/* Four-point star: turns the other way */}
             <g
                 className="emblem-star"
                 style={{ transformOrigin: '200px 240px' }}

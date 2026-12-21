@@ -17,11 +17,18 @@ const singular: Record<HallKind, string> = {
 };
 
 export default function EntryCard({ entry }: { entry: Entry }) {
-    const [imageError, setImageError] = useState(false);
+    const [failedImageUrls, setFailedImageUrls] = useState<string[]>([]);
 
     const kind = kindFor(entry.category);
     const color = hallColor[kind];
-    const hasImage = Boolean(entry.image) && !imageError;
+    const imageUrl =
+        [entry.thumbnail_url, entry.image].find(
+            (url): url is string =>
+                typeof url === 'string' &&
+                url !== '' &&
+                !failedImageUrls.includes(url),
+        ) ?? null;
+    const hasImage = imageUrl !== null;
 
     return (
         <Link
@@ -29,14 +36,20 @@ export default function EntryCard({ entry }: { entry: Entry }) {
             className="group block overflow-hidden border bg-archive-panel transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/30 focus-visible:ring-2 focus-visible:ring-archive-gold focus-visible:outline-none"
             style={{ borderColor: `${color}55` }}
         >
-            {/* Image or catalogue-plate fallback */}
             <div className="relative h-56 overflow-hidden bg-archive-night">
                 {hasImage ? (
                     <img
-                        src={entry.image ?? ''}
+                        src={imageUrl ?? ''}
                         alt={entry.name}
                         loading="lazy"
-                        onError={() => setImageError(true)}
+                        onError={() => {
+                            if (imageUrl !== null) {
+                                setFailedImageUrls((failed) => [
+                                    ...failed,
+                                    imageUrl,
+                                ]);
+                            }
+                        }}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                 ) : (
@@ -63,7 +76,6 @@ export default function EntryCard({ entry }: { entry: Entry }) {
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-archive-night/70 via-transparent to-transparent" />
             </div>
 
-            {/* Entry information */}
             <div className="p-5">
                 <p className="label-caps" style={{ color }}>
                     {singular[kind]}

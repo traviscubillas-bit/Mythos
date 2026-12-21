@@ -74,7 +74,6 @@ export default function StarChart() {
                 </g>
             </svg>
 
-            {/* Keep the headline readable and blend into the next band */}
             <div className="absolute inset-0 bg-linear-to-r from-archive-night via-archive-night/55 to-archive-night/0" />
             <div className="absolute inset-x-0 bottom-0 h-36 bg-linear-to-b from-archive-night/0 to-archive-night" />
         </div>

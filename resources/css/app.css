@@ -10,19 +10,16 @@
         'Noto Color Emoji';
     --font-serif-display: 'Cormorant Garamond', Georgia, serif;
 
-    /* Existing names, values moved closer to the reference */
     --color-archive-night: #12111a;
     --color-archive-panel: #1c1a24;
     --color-archive-gold: #c9a24b;
     --color-archive-bronze: #75603b;
     --color-archive-parchment: #ebe3ce;
 
-    /* New tokens */
     --color-archive-ink: #2a2118;
     --color-archive-teal: #5fb3a1;
     --color-archive-periwinkle: #a8b0f0;
     --color-archive-coral: #e08b78;
-    /* Panel behind the login emblem (login.tsx already uses bg-archive-login) */
     --color-archive-login: #201b2a;
 }
 
@@ -32,14 +29,12 @@
     }
 }
 
-/* Small-caps headings like "THREE HALLS" and "THE STORY" */
 @utility heading-caps {
     font-family: var(--font-serif-display);
     font-variant-caps: small-caps;
     letter-spacing: 0.04em;
 }
 
-/* Small letter-spaced labels like "HERO · MESOPOTAMIAN" */
 @utility label-caps {
     font-family: var(--font-sans);
     font-size: 0.7rem;
@@ -47,16 +42,11 @@
     text-transform: uppercase;
 }
 
-/* Arched top shared by the emblem frame and the three hall panels */
 @utility arch {
     border-top-left-radius: 9999px;
     border-top-right-radius: 9999px;
 }
 
-/* ------------------------------------------------------------------ */
-/* Emblem motion: the serpent ring and star turn slowly, in opposite   */
-/* directions. Transform origins are set inline on each SVG group.     */
-/* ------------------------------------------------------------------ */
 @keyframes mythos-spin-cw {
     to {
         transform: rotate(360deg);

@@ -103,7 +103,6 @@ export default function EntryShow({ entry, isSaved }: Props) {
     const color = hallColor[kind];
     const hasImage = Boolean(entry.image) && !imageError;
 
-    // First sentence as an italic standfirst, only when there is more to read below it.
     const sentences = (entry.description ?? '')
         .split(/(?<=[.!?])\s+/)
         .filter(Boolean);
@@ -118,7 +117,6 @@ export default function EntryShow({ entry, isSaved }: Props) {
         <MythosLayout>
             <Head title={`${entry.name} | Mythos`} />
 
-            {/* Breadcrumb */}
             <nav
                 aria-label="Breadcrumb"
                 className="font-sans text-xs text-archive-parchment/70"
@@ -136,7 +134,6 @@ export default function EntryShow({ entry, isSaved }: Props) {
                 / {entry.name}
             </nav>
 
-            {/* Cover + information */}
             <section className="mt-8 grid gap-10 pb-16 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-16">
                 <div>
                     {hasImage ? (
@@ -235,7 +232,6 @@ export default function EntryShow({ entry, isSaved }: Props) {
                 </div>
             </section>
 
-            {/* Parchment story section (full width) */}
             <section className="relative left-1/2 -mb-8 w-screen -translate-x-1/2 bg-archive-parchment text-archive-ink">
                 <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[1fr_22rem]">
                     <div>

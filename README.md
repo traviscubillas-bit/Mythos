@@ -19,18 +19,18 @@ with personal notes.
 ## Technology
 
 Versions below are the versions currently locked/installed in this repository.
-The Composer PHP constraint is `^8.3`; PHP 8.4 is the recommended project
-runtime.
+The Composer PHP constraint is `^8.4.1`; PHP 8.4.1 or later is required by the
+locked dependencies.
 
-| Area               | Technology                                                         |
-| ------------------ | ------------------------------------------------------------------ |
-| Backend            | PHP 8.4; Laravel Framework 13.46.0                                 |
-| Authentication     | Laravel Fortify 1.45.0                                             |
-| Database           | PostgreSQL (`pgsql` connection supported by the app configuration) |
-| Frontend           | React 19.3.1, TypeScript 5.9.3, Inertia.js React 3.11.0            |
-| Styling and assets | Tailwind CSS 4.3.5, Vite Plus 1.8.0                                |
-| Routing helpers    | Laravel Wayfinder 0.1.23                                           |
-| Tests and quality  | Pest 5.4.0, Laravel Pint 1.32.3, Larastan 3.16.0, PHPStan 2.4.0    |
+| Area               | Technology                                                          |
+| ------------------ | ------------------------------------------------------------------- |
+| Backend            | PHP 8.4; Laravel Framework 13.46.0                                  |
+| Authentication     | Laravel Fortify 1.45.0                                              |
+| Database           | SQLite by default; PostgreSQL is supported by the app configuration |
+| Frontend           | React 19.3.1, TypeScript 5.9.3, Inertia.js React 3.11.0             |
+| Styling and assets | Tailwind CSS 4.3.5, Vite Plus 1.8.0                                 |
+| Routing helpers    | Laravel Wayfinder 0.1.23                                            |
+| Tests and quality  | Pest 5.4.0, Laravel Pint 1.32.3, Larastan 3.16.0, PHPStan 2.4.0     |
 
 PostgreSQL's server version is not pinned in the project configuration. The
 automated test suite uses an in-memory SQLite database, independent of the
@@ -38,12 +38,13 @@ development database.
 
 ## Prerequisites
 
-- PHP 8.4 recommended (PHP `^8.3` is required by `composer.json`).
+- PHP 8.4.1 or later, as required by the Composer constraint and locked
+  dependencies.
 - Composer.
 - Node.js `22.18+`, `24.11+`, or `26+`, as required by the locked Vite Plus
   package, and npm.
-- PostgreSQL and the PHP `pdo_pgsql` extension for a PostgreSQL development
-  database.
+- PHP PDO SQLite for the default local database.
+- PostgreSQL and the PHP `pdo_pgsql` extension only if using PostgreSQL.
 - Git.
 - Outbound HTTPS access to the Wikidata Query Service for live entry data.
 
@@ -79,18 +80,26 @@ if (-not (Test-Path .env)) {
 }
 ```
 
-The committed `.env.example` currently defaults to SQLite. For the PostgreSQL
-project setup, create an empty database named `mythos` using pgAdmin or the
-PostgreSQL command-line tools. For example, replace `your_postgres_role` with
-your local PostgreSQL role:
+The committed `.env.example` defaults to SQLite. Ensure its database file
+exists:
+
+```powershell
+if (-not (Test-Path .\database\database.sqlite)) {
+    New-Item -ItemType File -Path .\database\database.sqlite | Out-Null
+}
+```
+
+For PostgreSQL, first create an empty database named `mythos` using pgAdmin or
+the PostgreSQL command-line tools. For example, replace `your_postgres_role`
+with your local PostgreSQL role:
 
 ```powershell
 createdb -U your_postgres_role mythos
 ```
 
-Update the database settings in your local `.env` file. The username and
-password below are placeholders; use your own local PostgreSQL credentials and
-do not commit `.env`.
+Then update the database settings in `.env`. The username and password below
+are placeholders; use your own local PostgreSQL credentials and do not commit
+`.env`.
 
 ```dotenv
 DB_CONNECTION=pgsql
@@ -101,19 +110,19 @@ DB_USERNAME=your_postgres_role
 DB_PASSWORD=your_local_password
 ```
 
+After selecting the database, generate the application key if `APP_KEY` is
+blank, then apply migrations:
+
+```powershell
+php artisan key:generate
+php artisan migrate
+```
+
 If PHP reports a PostgreSQL connection-driver error, confirm `pdo_pgsql` is
 enabled:
 
 ```powershell
 php -m | Select-String pdo_pgsql
-```
-
-Generate the application key if `.env` does not already contain one, then
-create the database tables:
-
-```powershell
-php artisan key:generate
-php artisan migrate
 ```
 
 `php artisan db:seed` is optional. The current `DatabaseSeeder` creates one
@@ -134,6 +143,14 @@ php artisan serve
 
 ```powershell
 npm.cmd run dev
+```
+
+Background Wikidata category refreshes use Laravel's database queue. Start the
+worker in a third terminal and leave it running; without it, refresh jobs stay
+queued and are not processed:
+
+```powershell
+php artisan queue:work database
 ```
 
 Open the URL printed by `php artisan serve` (by default
@@ -159,37 +176,78 @@ records.
 
 ## Testing and quality checks
 
-Run these commands from the repository root. Ensure `php` on `PATH` is PHP 8.4
-when running the PHP checks.
+Run these commands from the repository root. PHP 8.4.1 or later is required by
+the Composer constraint and locked dependencies. On Windows, confirm `php -v`
+uses the intended executable before running the PHP checks.
 
 ```powershell
 php artisan test --compact
-php vendor\bin\pint --test
-php vendor\bin\phpstan analyse --no-progress --memory-limit=512M
+vendor\bin\pint.bat --test
+php vendor\bin\phpstan analyse --memory-limit=512M
 npm.cmd run check
 npm.cmd run types:check
 npm.cmd run build
 ```
 
-`npm.cmd run check` runs the configured frontend checks. The TypeScript command
-uses `tsc --noEmit`. The tests use the in-memory SQLite connection configured
-in `phpunit.xml`.
+`npm.cmd run check` runs the configured frontend formatting and lint checks.
+The TypeScript command uses `tsc --noEmit`. The tests use the in-memory SQLite
+connection configured in `phpunit.xml`; they do not use the development
+database.
 
 ## Wikidata integration and fallback behavior
 
 `app/Services/WikidataService.php` queries the Wikidata Query Service at
-`https://query.wikidata.org/sparql`. Category requests retrieve Creatures,
-Deities, or Heroes and normalize the results into the frontend entry shape.
-Individual entry requests validate the Wikidata QID and request the matching
-entry and category.
+`https://query.wikidata.org/sparql`. Each category query returns at most 50
+entries. Category results are selected in random order when fetched, then
+cached. Entry detail requests accept Wikidata IDs in the `Q` followed by
+digits format.
 
-Successful category responses and successful individual entry lookups are
-cached for 24 hours. Failed or empty responses are not stored as successful
-results. Requests use a 20-second timeout. When Wikidata is unavailable or
-returns no usable result, the service first checks the curated data in
-`database/seeders/data/mythology.php`, then uses any matching entry in a cached
-category response. If neither source has the requested entry, the entry is
-treated as not found. Raw external-service errors are not displayed to users.
+Archive search runs on the server against the fetched category dataset before
+pagination. It matches every whitespace-separated query term against the
+combined name, culture, and description fields, without case or accent
+sensitivity. Since a category query is limited to 50 entries, search covers
+those fetched entries, not every item in Wikidata. Archives use server-side
+pagination with 9 entries per page. Out-of-range pages redirect to the last
+valid page while preserving the other query parameters.
+
+Successful category responses and individual entry lookups are cached for 24
+hours. A successful category response also becomes a last-known-good snapshot
+kept for 30 days. Failed, empty, or malformed responses do not replace either
+valid cache. If a category request fails, the service uses its valid
+last-known-good snapshot; if no snapshot exists, it uses the curated data in
+`database/seeders/data/mythology.php`. That file currently contains only 3
+curated entries per category, each with a Wikidata ID and source URL, so a
+first-time or expired-cache outage can show fewer than 9 entries and no
+pagination. The project does not treat the frontend demo entries as curated
+fallback records because they do not have valid Wikidata IDs or source links.
+
+For an individual detail request, a valid 24-hour entry cache is checked
+first. On an unsuccessful lookup, the service checks the curated entries and
+then cached category snapshots for a matching ID. If no entry is available
+from those sources, the detail route returns not found. Category requests use
+a 3-second connection timeout and an 8-second total timeout. Raw
+external-service errors are not shown to users.
+
+### Commons thumbnails
+
+`app/Services/WikimediaThumbnailService.php` requests 480-pixel thumbnails
+through Wikimedia Commons `imageinfo` for eight allowlisted files:
+
+- `Phorkys Mosaic Bardo.jpg`
+- `A woman makes a cursing ritual ceremony.jpg`
+- `The Wolves Pursuing Sol and Mani.jpg`
+- `Tyr-brakteaten från Naglum, Trollhättan (SHM 1164) tecknad.jpg`
+- `Asmodaeus.png`
+- `Cerberus-Blake.jpeg`
+- `George Frederic Watts - The Minotaur - Google Art Project.jpg`
+- `Medusa by Carvaggio.jpg`
+
+Matching images on archive cards are resolved in a batched request. Successful
+thumbnail URLs are cached for 7 days and failed lookups for 15 minutes. This
+coverage is limited to those files: other Commons images, non-Commons images,
+and failed thumbnail lookups continue to use the original image URL. The
+original image field remains available to entry details, and the Wikidata
+source link is preserved for attribution.
 
 ## Project structure
 
@@ -208,12 +266,14 @@ treated as not found. Raw external-service errors are not displayed to users.
 
 ## Team contributions
 
-Complete this section with the actual team members and their verified
-contributions before submission. No individual roles are inferred here.
+The team members are listed below. Individual contributions are not specified.
 
-| Team member       | Contributions                |
-| ----------------- | ---------------------------- |
-| [Add team member] | [Add verified contributions] |
+| Team member | Contributions not specified |
+| ----------- | --------------------------- |
+| BISO        | Not specified               |
+| CUBILLAS    | Not specified               |
+| ESTREMOS    | Not specified               |
+| DUMANON     | Not specified               |
 
 ## Troubleshooting
 

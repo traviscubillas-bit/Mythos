@@ -8,6 +8,7 @@ type Props = {
 };
 
 export default function CollectionIndex({ favorites }: Props) {
+    const [failedImageUrls, setFailedImageUrls] = useState<string[]>([]);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [note, setNote] = useState('');
 
@@ -127,11 +128,32 @@ export default function CollectionIndex({ favorites }: Props) {
                                     className="block"
                                 >
                                     <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-archive-night">
-                                        {favorite.image ? (
+                                        {favorite.image &&
+                                        !failedImageUrls.includes(
+                                            favorite.image,
+                                        ) ? (
                                             <img
                                                 src={favorite.image}
                                                 alt={favorite.name}
                                                 loading="lazy"
+                                                onError={() => {
+                                                    const failedImageUrl =
+                                                        favorite.image;
+
+                                                    if (failedImageUrl) {
+                                                        setFailedImageUrls(
+                                                            (failed) =>
+                                                                failed.includes(
+                                                                    failedImageUrl,
+                                                                )
+                                                                    ? failed
+                                                                    : [
+                                                                          ...failed,
+                                                                          failedImageUrl,
+                                                                      ],
+                                                        );
+                                                    }
+                                                }}
                                                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                             />
                                         ) : (

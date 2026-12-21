@@ -17,7 +17,6 @@ export default function HeroEmblem({
             xmlns="http://www.w3.org/2000/svg"
             data-hero-arch
         >
-            {/* Double arched frame */}
             <path
                 d="M10 490 V200 A190 190 0 0 1 390 200 V490 Z"
                 fill="#12111a"
@@ -33,7 +32,6 @@ export default function HeroEmblem({
                 opacity="0.6"
             />
 
-            {/* Thin inner rings */}
             <circle
                 cx="200"
                 cy="250"
@@ -52,7 +50,6 @@ export default function HeroEmblem({
                 opacity="0.6"
             />
 
-            {/* Serpent ring with tick marks: turns slowly clockwise */}
             <g
                 className="emblem-ring"
                 data-emblem-ring
@@ -75,7 +72,6 @@ export default function HeroEmblem({
                     strokeWidth="16"
                     strokeDasharray="2.4 7.6"
                 />
-                {/* Serpent head */}
                 <ellipse
                     cx="220"
                     cy="146"
@@ -87,7 +83,6 @@ export default function HeroEmblem({
                 <circle cx="224" cy="144" r="2" fill="#1c1a24" />
             </g>
 
-            {/* Eight-point star: turns the other way, and takes the hall colour on hover */}
             <g
                 className="emblem-star"
                 data-emblem-star

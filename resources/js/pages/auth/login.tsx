@@ -8,7 +8,6 @@ import { playLoginArrival } from '@/lib/login-transition';
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
 
-    // Coming from the homepage doorframe zoom: zoom the emblem back out.
     useEffect(() => {
         playLoginArrival();
     }, []);
@@ -31,9 +30,7 @@ export default function Login() {
         <MythosLayout>
             <Head title="Login | Mythos" />
 
-            {/* Full-width split screen (breaks out of the layout's centered container) */}
             <div className="relative left-1/2 -my-8 grid min-h-[calc(100vh-5rem)] w-screen -translate-x-1/2 lg:grid-cols-2">
-                {/* Left panel: emblem + tagline */}
                 <div className="hidden flex-col items-center justify-center bg-archive-login px-8 py-16 lg:flex">
                     <CompassEmblem className="login-arrive w-full max-w-[320px]" />
 
@@ -42,7 +39,6 @@ export default function Login() {
                     </p>
                 </div>
 
-                {/* Right panel: form */}
                 <div className="login-form flex items-center border-archive-bronze/40 bg-archive-night px-6 py-16 sm:px-12 lg:border-l lg:px-20">
                     <div className="w-full max-w-md">
                         <h1 className="heading-caps text-5xl text-archive-gold">
@@ -54,7 +50,6 @@ export default function Login() {
                         </p>
 
                         <form onSubmit={submit} className="mt-8 space-y-5">
-                            {/* Email */}
                             <div>
                                 <label
                                     htmlFor="email"
@@ -83,7 +78,6 @@ export default function Login() {
                                 )}
                             </div>
 
-                            {/* Password */}
                             <div>
                                 <label
                                     htmlFor="password"
@@ -129,7 +123,6 @@ export default function Login() {
                                 )}
                             </div>
 
-                            {/* Remember me */}
                             <div className="flex items-center gap-3 pt-1">
                                 <input
                                     id="remember"
@@ -152,7 +145,6 @@ export default function Login() {
                                 </label>
                             </div>
 
-                            {/* Submit */}
                             <button
                                 type="submit"
                                 disabled={form.processing}
@@ -164,7 +156,6 @@ export default function Login() {
                             </button>
                         </form>
 
-                        {/* Register link */}
                         <div className="mt-6 border-t border-archive-bronze/40 pt-6 text-sm text-archive-parchment/80">
                             New to Mythos?{' '}
                             <Link

@@ -14,7 +14,6 @@ const links = [
 export default function MythosLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
 
-    // Read the authenticated user from Inertia's shared props.
     const authUser = (
         props as typeof props & {
             auth?: {
@@ -23,8 +22,6 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
         }
     ).auth?.user;
 
-    // On the homepage, entering login (directly or through Collection) uses
-    // the same doorframe transition before the destination is visited.
     const visitWithLoginTransition = (e: MouseEvent, destination: string) => {
         if (
             e.metaKey ||
@@ -33,7 +30,7 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
             e.altKey ||
             e.button !== 0
         ) {
-            return; // let the browser open it in a new tab/window
+            return;
         }
 
         e.preventDefault();
@@ -56,7 +53,6 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
         <div className="min-h-screen overflow-x-clip bg-archive-night text-archive-parchment">
             <header className="sticky top-0 z-50 border-b border-archive-bronze/40 bg-archive-night/95 backdrop-blur">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-                    {/* Mythos Logo */}
                     <Link
                         href="/"
                         className="font-serif-display text-xl font-medium tracking-[0.25em] text-archive-gold uppercase transition-colors duration-200 hover:text-archive-parchment"
@@ -64,7 +60,6 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                         Mythos
                     </Link>
 
-                    {/* Navigation */}
                     <nav className="grid w-full grid-cols-2 justify-items-center gap-x-4 gap-y-4 font-sans text-sm tracking-wide sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-8">
                         {links.map((link) => (
                             <Link
@@ -92,7 +87,6 @@ export default function MythosLayout({ children }: { children: ReactNode }) {
                             My Collection
                         </Link>
 
-                        {/* Authentication Navigation */}
                         {!authUser ? (
                             <a
                                 href="/login"

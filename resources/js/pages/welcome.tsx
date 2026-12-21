@@ -67,7 +67,6 @@ const supporting: {
     },
 ];
 
-/** Full-width band with a hairline on top, content kept in the page width. */
 function Band({
     children,
     id,
@@ -114,7 +113,6 @@ export default function Welcome() {
             <Head title="Mythos | The Mythology Archive" />
 
             <div className="-my-8">
-                {/* HERO */}
                 <Band first background={<StarChart />}>
                     <div className="grid items-center gap-12 lg:grid-cols-2">
                         <div>
@@ -161,7 +159,6 @@ export default function Welcome() {
                     </div>
                 </Band>
 
-                {/* THREE HALLS */}
                 <Band id="halls">
                     <h2 className="heading-caps text-3xl text-archive-parchment">
                         Three halls
@@ -204,14 +201,12 @@ export default function Welcome() {
                     </div>
                 </Band>
 
-                {/* FROM THE ARCHIVE */}
                 <Band>
                     <h2 className="heading-caps text-3xl text-archive-parchment">
                         From the archive
                     </h2>
 
                     <div className="mt-10 grid gap-8 lg:grid-cols-[3fr_2fr]">
-                        {/* Featured parchment card */}
                         <Link
                             href={featured.href}
                             className="group relative isolate flex min-h-[22rem] flex-col justify-between overflow-hidden bg-archive-parchment p-8 text-archive-ink transition-colors duration-500 hover:text-archive-ink focus-visible:text-archive-ink"
@@ -239,7 +234,6 @@ export default function Welcome() {
                             </div>
                         </Link>
 
-                        {/* Smaller supporting entries */}
                         <div className="flex flex-col">
                             {supporting.map((item) => (
                                 <Link
@@ -269,7 +263,6 @@ export default function Welcome() {
                     </div>
                 </Band>
 
-                {/* CLOSING INVITATION */}
                 <Band>
                     <div className="mx-auto max-w-2xl text-center">
                         <p className="font-serif-display text-3xl leading-snug text-archive-parchment italic">

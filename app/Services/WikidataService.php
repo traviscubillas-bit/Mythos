@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\RefreshMythologyCategory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -14,7 +15,7 @@ use Throwable;
  *     description: string|null,
  *     image: string|null,
  *     category: string,
- *     culture: null,
+ *     culture: string|null,
  *     source_url: string
  * }
  */
@@ -24,7 +25,13 @@ class WikidataService
 
     private const CACHE_TTL = 86400;
 
-    private const REQUEST_TIMEOUT = 20;
+    private const LAST_KNOWN_GOOD_CACHE_TTL = 2592000;
+
+    private const REFRESH_PENDING_TTL = 120;
+
+    private const CONNECT_TIMEOUT = 3;
+
+    private const REQUEST_TIMEOUT = 8;
 
     private const CATEGORY_CLASSES = [
         'creatures' => 'Q2239243',
@@ -43,50 +50,76 @@ class WikidataService
             return [];
         }
 
-        $cacheKey = "wikidata.entries.{$category}";
+        $cacheKey = $this->categoryCacheKey($category);
 
-        $cachedEntries = Cache::get($cacheKey);
+        $cachedEntries = $this->normalizeCachedEntries(Cache::get($cacheKey), $category);
 
-        if (is_array($cachedEntries) && $cachedEntries !== []) {
-            /** @var array<int, MythologyEntry> $cachedEntries */
+        if ($cachedEntries !== null) {
+            $this->cacheLastKnownGoodEntries($category, $cachedEntries);
+
             return $cachedEntries;
         }
 
+        $this->scheduleCategoryRefresh($category);
+
+        return $this->getReliableFallbackEntries($category);
+    }
+
+    /**
+     * Refresh a category cache without replacing reliable data with an invalid result.
+     */
+    public function refreshCategory(string $category): void
+    {
         try {
+            if (! array_key_exists($category, self::CATEGORY_CLASSES)) {
+                return;
+            }
+
             $query = $this->buildCategoryQuery($category);
 
             $response = $this->sendQuery($query);
 
             if (! $response->successful()) {
-                return $this->getFallbackEntries($category);
+                return;
             }
 
-            $bindings = $response->json('results.bindings', []);
+            $bindings = $response->json('results.bindings');
 
-            if (! is_array($bindings)) {
-                return $this->getFallbackEntries($category);
+            if (! is_array($bindings) || ! array_is_list($bindings)) {
+                return;
             }
 
-            /** @var array<int, array<string, mixed>> $bindings */
-            $entries = collect($bindings)
-                ->map(fn (array $item) => $this->normalizeEntry($item, $category))
-                ->filter(fn (?array $entry) => $entry !== null)
+            $entries = [];
+
+            foreach ($bindings as $item) {
+                if (! is_array($item)) {
+                    return;
+                }
+
+                $entry = $this->normalizeEntry($item, $category);
+
+                if ($entry !== null) {
+                    $entries[] = $entry;
+                }
+            }
+
+            $entries = collect($entries)
                 ->unique('id')
                 ->values()
                 ->all();
 
             if ($entries === []) {
-                return $this->getFallbackEntries($category);
+                return;
             }
 
             /** @var array<int, MythologyEntry> $entries */
+            $cacheKey = $this->categoryCacheKey($category);
             Cache::put($cacheKey, $entries, self::CACHE_TTL);
-
-            return $entries;
+            $this->cacheLastKnownGoodEntries($category, $entries);
         } catch (Throwable $exception) {
             report($exception);
-
-            return $this->getFallbackEntries($category);
+        } finally {
+            Cache::forget($this->refreshPendingCacheKey($category));
         }
     }
 
@@ -265,6 +298,7 @@ class WikidataService
             'Accept' => 'application/sparql-results+json',
             'User-Agent' => 'Mythos/1.0 (Laravel mythology archive)',
         ])
+            ->connectTimeout(self::CONNECT_TIMEOUT)
             ->timeout(self::REQUEST_TIMEOUT)
             ->get(self::ENDPOINT, [
                 'query' => $query,
@@ -290,22 +324,111 @@ class WikidataService
     private function findCachedEntry(string $wikidataId): ?array
     {
         foreach (array_keys(self::CATEGORY_CLASSES) as $category) {
-            $cachedEntries = Cache::get("wikidata.entries.{$category}");
+            foreach ([
+                $this->categoryCacheKey($category),
+                $this->lastKnownGoodCacheKey($category),
+            ] as $cacheKey) {
+                $cachedEntries = Cache::get($cacheKey);
 
-            if (! is_array($cachedEntries)) {
-                continue;
-            }
+                if (! is_array($cachedEntries)) {
+                    continue;
+                }
 
-            foreach ($cachedEntries as $entry) {
-                $cachedEntry = $this->normalizeCachedEntry($entry, $wikidataId);
+                foreach ($cachedEntries as $entry) {
+                    $cachedEntry = $this->normalizeCachedEntry($entry, $wikidataId);
 
-                if ($cachedEntry !== null) {
-                    return $cachedEntry;
+                    if ($cachedEntry !== null && $cachedEntry['category'] === $category) {
+                        return $cachedEntry;
+                    }
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * @param  array<int, MythologyEntry>  $entries
+     */
+    private function cacheLastKnownGoodEntries(string $category, array $entries): void
+    {
+        Cache::put(
+            $this->lastKnownGoodCacheKey($category),
+            $entries,
+            self::LAST_KNOWN_GOOD_CACHE_TTL,
+        );
+    }
+
+    private function scheduleCategoryRefresh(string $category): void
+    {
+        $pendingKey = $this->refreshPendingCacheKey($category);
+
+        if (! Cache::add($pendingKey, true, self::REFRESH_PENDING_TTL)) {
+            return;
+        }
+
+        try {
+            RefreshMythologyCategory::dispatch($category)->onConnection('database');
+        } catch (Throwable $exception) {
+            Cache::forget($pendingKey);
+            report($exception);
+        }
+    }
+
+    private function refreshPendingCacheKey(string $category): string
+    {
+        return "wikidata.entries.refresh-pending.{$category}";
+    }
+
+    /**
+     * @return array<int, MythologyEntry>
+     */
+    private function getReliableFallbackEntries(string $category): array
+    {
+        $lastKnownGoodEntries = $this->normalizeCachedEntries(
+            Cache::get($this->lastKnownGoodCacheKey($category)),
+            $category,
+        );
+
+        return $lastKnownGoodEntries ?? $this->getFallbackEntries($category);
+    }
+
+    /**
+     * @return array<int, MythologyEntry>|null
+     */
+    private function normalizeCachedEntries(mixed $entries, string $category): ?array
+    {
+        if (! is_array($entries) || $entries === []) {
+            return null;
+        }
+
+        $normalizedEntries = [];
+
+        foreach ($entries as $entry) {
+            if (! is_array($entry) || ! is_string($entry['id'] ?? null)) {
+                return null;
+            }
+
+            $normalizedEntry = $this->normalizeCachedEntry($entry, $entry['id']);
+
+            if ($normalizedEntry === null || $normalizedEntry['category'] !== $category) {
+                return null;
+            }
+
+            $normalizedEntries[] = $normalizedEntry;
+        }
+
+        return $normalizedEntries;
+    }
+
+    private function categoryCacheKey(string $category): string
+    {
+        return "wikidata.entries.{$category}";
+    }
+
+    private function lastKnownGoodCacheKey(string $category): string
+    {
+        return "wikidata.entries.last-good.{$category}";
     }
 
     /**
@@ -334,7 +457,7 @@ class WikidataService
             ($image !== null && ! is_string($image)) ||
             ! is_string($category) ||
             ! array_key_exists($category, self::CATEGORY_CLASSES) ||
-            $culture !== null ||
+            ($culture !== null && ! is_string($culture)) ||
             ! is_string($sourceUrl)
         ) {
             return null;
@@ -346,7 +469,7 @@ class WikidataService
             'description' => $description,
             'image' => $image,
             'category' => $category,
-            'culture' => null,
+            'culture' => $culture,
             'source_url' => $sourceUrl,
         ];
     }

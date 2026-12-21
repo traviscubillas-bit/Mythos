@@ -1,15 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/blank-react-starter-kit",
+    "name": "traviscubillas-bit/mythos",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "A mythology discovery platform for exploring legendary creatures, deities, and heroes.",
     "keywords": [
         "laravel",
         "framework"
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4.1",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",

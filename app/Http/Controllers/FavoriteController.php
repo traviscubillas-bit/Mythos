@@ -46,6 +46,7 @@ class FavoriteController extends Controller
             'wikidata_id' => [
                 'required',
                 'string',
+                'regex:/^Q\d+$/',
                 'max:255',
                 Rule::unique('favorites', 'wikidata_id')
                     ->where('user_id', $request->user()->id),
