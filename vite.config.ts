@@ -37,6 +37,7 @@ export default defineConfig({
     },
     lint: {
         ignorePatterns: [
+            'Mythos/**',
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -60,6 +61,7 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            'Mythos/**',
             '.github/**',
             'composer.json',
             'resources/js/components/ui/*',

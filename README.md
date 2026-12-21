@@ -24,16 +24,16 @@ Repository: [traviscubillas-bit/Mythos](https://github.com/traviscubillas-bit/My
 
 These versions come from the project's Composer and npm lockfiles.
 
-| Area | Technology |
-| --- | --- |
-| Backend | PHP `^8.4.1`; Laravel Framework 13.46.0 |
-| Authentication | Laravel Fortify 1.45.0 |
-| Server-side SPA adapter | Inertia Laravel 3.8.0 |
-| Frontend | React 19.3.1; Inertia React 3.11.0; TypeScript 5.9.3 |
-| CSS and build | Tailwind CSS 4.3.5; Vite Plus 1.8.0 |
-| Route generation | Laravel Wayfinder 0.1.23 |
-| Database | SQLite by default; PostgreSQL is configured as an alternative |
-| Tests and analysis | Pest 5.4.0; Laravel Pint 1.32.3; Larastan 3.16.0; PHPStan 2.4.0 |
+| Area                    | Technology                                                      |
+| ----------------------- | --------------------------------------------------------------- |
+| Backend                 | PHP `^8.4.1`; Laravel Framework 13.46.0                         |
+| Authentication          | Laravel Fortify 1.45.0                                          |
+| Server-side SPA adapter | Inertia Laravel 3.8.0                                           |
+| Frontend                | React 19.3.1; Inertia React 3.11.0; TypeScript 5.9.3            |
+| CSS and build           | Tailwind CSS 4.3.5; Vite Plus 1.8.0                             |
+| Route generation        | Laravel Wayfinder 0.1.23                                        |
+| Database                | SQLite by default; PostgreSQL is configured as an alternative   |
+| Tests and analysis      | Pest 5.4.0; Laravel Pint 1.32.3; Larastan 3.16.0; PHPStan 2.4.0 |
 
 The Composer constraint `^8.4.1` means PHP 8.4.1 or later in the 8.x series.
 Vite Plus supports Node.js `^22.18.0`, `^24.11.0`, or `>=26.0.0`. The project
@@ -291,29 +291,29 @@ Entry records keep their original image URL.
 
 ## Project structure
 
-| Path | Purpose |
-| --- | --- |
-| `app/Actions/Fortify/` | Fortify actions for registration, passwords, and profiles |
-| `app/Http/Controllers/` | Handles archive and collection requests |
-| `app/Models/` | User and favorite models |
-| `app/Services/` | Wikidata and Wikimedia requests, data cleanup, caching, and fallbacks |
-| `app/Jobs/` | Refreshes category data in the background |
-| `database/migrations/` | Defines the database tables and constraints |
-| `database/seeders/` | Database seeder and curated mythology data |
-| `resources/js/pages/` | React and Inertia pages |
-| `resources/js/components/` | Shared React components |
-| `resources/js/types/` | TypeScript types used by the frontend |
-| `routes/web.php` | Archive, entry, authentication-view, and collection routes |
-| `tests/Feature/` and `tests/Unit/` | Feature and unit tests |
+| Path                               | Purpose                                                               |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `app/Actions/Fortify/`             | Fortify actions for registration, passwords, and profiles             |
+| `app/Http/Controllers/`            | Handles archive and collection requests                               |
+| `app/Models/`                      | User and favorite models                                              |
+| `app/Services/`                    | Wikidata and Wikimedia requests, data cleanup, caching, and fallbacks |
+| `app/Jobs/`                        | Refreshes category data in the background                             |
+| `database/migrations/`             | Defines the database tables and constraints                           |
+| `database/seeders/`                | Database seeder and curated mythology data                            |
+| `resources/js/pages/`              | React and Inertia pages                                               |
+| `resources/js/components/`         | Shared React components                                               |
+| `resources/js/types/`              | TypeScript types used by the frontend                                 |
+| `routes/web.php`                   | Archive, entry, authentication-view, and collection routes            |
+| `tests/Feature/` and `tests/Unit/` | Feature and unit tests                                                |
 
 ## Team contributions
 
-| Team member | Role and responsibilities |
-| --- | --- |
-| BISO | Project Lead and QA Lead |
-| CUBILLAS | Technical Lead - Backend |
-| ESTREMOS | Technical Lead - Frontend |
-| DUMANON | Documentation and Styling Lead |
+| Team member | Role and responsibilities      |
+| ----------- | ------------------------------ |
+| BISO        | Project Lead and QA Lead       |
+| CUBILLAS    | Technical Lead - Backend       |
+| ESTREMOS    | Technical Lead - Frontend      |
+| DUMANON     | Documentation and Styling Lead |
 
 ## Troubleshooting
 
