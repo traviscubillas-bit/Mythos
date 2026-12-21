@@ -1,7 +1,7 @@
 # Mythos
 
 Our team built Mythos to help people explore legendary Creatures, Deities, and
-Heroes. It uses public information from Wikidata and switches to a small set
+Heroes. It uses public information from Wikidata and uses a small set
 of curated entries when Wikidata is unavailable. Registered users can save
 entries in a private collection and add personal notes.
 
@@ -15,7 +15,7 @@ Repository: [traviscubillas-bit/Mythos](https://github.com/traviscubillas-bit/My
 - Register, sign in, and sign out through Laravel Fortify.
 - Save entries to a private collection.
 - Edit notes of up to 5,000 characters or remove saved entries.
-- Keep each user's saved entries and notes private to that user.
+- Each user can only access their own saved entries and notes.
 - Continue browsing cached, last-known-good, or curated data when Wikidata is
   unavailable.
 - Show smaller archive-card thumbnails for selected Wikimedia Commons images.
@@ -246,10 +246,9 @@ Successful category responses and individual entry lookups stay in the cache
 for 24 hours. Successful category responses are also kept as last-known-good
 snapshots for 30 days. A failed, empty, or malformed response does not replace
 valid cached data. If there is no usable snapshot, the archive falls back to
-the curated records in `database/seeders/data/mythology.php`. There are three
-curated entries per category, so an outage before the first successful
-refresh can leave the archive with fewer than nine entries and no need for
-pagination.
+the curated records in `database/seeders/data/mythology.php`. There are only
+three curated entries per category, so the archive may show fewer than nine
+entries if Wikidata has not been successfully loaded yet.
 
 Search runs across the available category entries before pagination. Every
 space-separated term must match text in the combined name, culture, and
